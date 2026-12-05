@@ -362,8 +362,8 @@ System Design Interview Vol.1          ██░░░░░░░░  2/12
 
 - [x] Workers Builds 連結 GitHub，push 到 `main` 自動部署（2026-12-05）
 - [x] `weilingchen.fyi` 自訂網域、HTTPS；路徑、尾斜線導向、404、RSS、sitemap、搜尋索引、安全與快取標頭都在正式網址確認過
-- [ ] `www` 導向根網域：DNS 還沒有 `www` 紀錄（§7 第 3 步）
-- [ ] SSL/TLS → Edge Certificates 開啟 **Always Use HTTPS**（目前 `http://` 直接回 200）
+- [x] `www` 導向根網域：`www` A 紀錄 `192.0.2.0`（Proxied）+ Redirect Rule，301，保留路徑與 query string
+- [x] **Always Use HTTPS** 已開啟：`http://` 301 到 `https://`
 - [ ] 第一個 PR 確認 Preview 網址（Worker 的 workers.dev 目前是 Disabled，需確認是否影響 Preview）
 - [x] Lighthouse（PageSpeed Insights）：見 Phase 2；筆記頁的對比問題（示範按鈕選取狀態 4.45:1）已把底色從 12% 調到 8%（4.69:1）
 
