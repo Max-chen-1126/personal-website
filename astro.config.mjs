@@ -20,7 +20,7 @@ export default defineConfig({
   },
   markdown: {
     // Astro 7 defaults to the native Sätteri pipeline; we keep unified() for
-    // remark-math / rehype-katex (DESIGN.md §2).
+    // remark-math / rehype-katex.
     processor: unified({
       remarkPlugins: [remarkMath],
       rehypePlugins: [

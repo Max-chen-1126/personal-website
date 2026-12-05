@@ -27,7 +27,7 @@ export async function getAllSeries(): Promise<Series[]> {
 export async function getSeriesOf(note: Note): Promise<Series | undefined> {
   if (!note.data.series) return undefined;
   const series = await getEntry(note.data.series);
-  // Astro only logs a broken reference; fail the build instead (DESIGN.md §6 Phase 2).
+  // Astro only logs a broken reference; fail the build instead.
   if (!series) {
     throw new Error(
       `筆記 "${note.id}" 的 series: "${note.data.series.id}" 不存在，請檢查 src/content/series/。`,

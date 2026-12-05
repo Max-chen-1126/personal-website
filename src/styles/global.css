@@ -4,7 +4,7 @@
 /* Dark variant follows the resolved theme set on <html data-theme>. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-/* ── Design tokens (DESIGN.md §3.2) ─────────────────────────────── */
+/* ── Design tokens (contrast: tests/static/design-system) ─────────────────────────────────────── */
 :root {
   --bg: #fbfaf8;
   --bg-subtle: #f3f2ee;
@@ -12,7 +12,7 @@
   --fg-muted: #5f6368;
   --border: #e4e2dc;
   --accent: #0f766e;
-  --warn: #b45309;
+  --warn: #b25209;
   color-scheme: light;
 }
 
@@ -256,7 +256,7 @@
   color: var(--fg);
 }
 
-/* ── Page transitions (DESIGN.md §3.4) ──────────────────────────── */
+/* ── Page transitions ──────────────────────────── */
 @view-transition {
   navigation: auto;
 }

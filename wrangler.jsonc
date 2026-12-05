@@ -1,5 +1,5 @@
 // Cloudflare Workers static assets: serves the Astro build in ./dist (no Worker script).
-// Deployed by Workers Builds on push to main; other branches get a Preview URL (DESIGN.md §7).
+// Deployed by Workers Builds on push to main; other branches get a Preview URL.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "weilingchen-fyi",

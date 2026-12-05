@@ -10,7 +10,7 @@ export const SITE = {
   lang: 'zh-Hant',
   repo: 'https://github.com/Max-chen-1126/personal-website',
   /**
-   * giscus comments (DESIGN.md §7.1). Comments stay hidden until `categoryId` is set:
+   * giscus comments (stored in this repo's GitHub Discussions). Comments stay hidden until `categoryId` is set:
    * enable Discussions on the repo, install https://github.com/apps/giscus, then copy the
    * category ID from https://giscus.app.
    */

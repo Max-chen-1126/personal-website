@@ -1,8 +1,9 @@
 import { defineCollection, reference } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { noteId } from './utils/note-id';
 
-/** A series: one course, book or topic (DESIGN.md §4.3). */
+/** A series: one course, book or topic. */
 const series = defineCollection({
   loader: glob({ pattern: '**/*.yaml', base: './src/content/series' }),
   schema: z.object({
@@ -30,14 +31,7 @@ const notes = defineCollection({
   loader: glob({
     pattern: '**/*.{md,mdx}',
     base: './src/content/notes',
-    // mit-6s191/01-foundations.mdx → mit-6s191/foundations (order lives in frontmatter)
-    generateId: ({ entry, data }) => {
-      if (typeof data.slug === 'string') return data.slug;
-      return entry
-        .replace(/\.(md|mdx)$/, '')
-        .replace(/\/index$/, '')
-        .replace(/(^|\/)\d+-/g, '$1');
-    },
+    generateId: ({ entry, data }) => noteId(entry, data.slug),
   }),
   schema: ({ image }) =>
     z
