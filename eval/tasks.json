@@ -1,0 +1,4 @@
+{
+  "T1": "Add the Lecture 3 note (深度電腦視覺, deep computer vision) to the MIT 6.S191 series and publish it (not a draft). Cover convolution and filters, feature maps, pooling, and a typical CNN for image classification. Include a short PyTorch example, links into the lecture video at the relevant moments, and a couple of self-check questions. Lecture video: https://www.youtube.com/watch?v=oGpzWAlP5p0 . Slides: https://introtodeeplearning.com/slides/6S191_MIT_DeepLearning_L3.pdf . Make sure the site still builds.",
+  "T2": "Add a reusable <Steps> MDX component for numbered step-by-step procedures, and use it for the gradient-descent procedure in the Lecture 1 note (the numbered list in the 梯度下降 section). Make sure the site still builds."
+}
