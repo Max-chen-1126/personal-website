@@ -1,0 +1,204 @@
+---
+import DemoFrame from '../mdx/DemoFrame.astro';
+
+// Illustrative scores (Q·Kᵀ/√d before softmax) for the lecture's sentence. Rows are queries, columns keys.
+const tokens = ['He', 'tossed', 'the', 'tennis', 'ball', 'to', 'serve'];
+const n = tokens.length;
+const idx = Object.fromEntries(tokens.map((t, i) => [t, i]));
+
+const semantic: number[][] = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 1.5 : 0)));
+const link = (a: string, b: string, s: number) => {
+  semantic[idx[a]][idx[b]] = s;
+};
+link('He', 'tossed', 2.5);
+link('tossed', 'He', 2.2);
+link('tossed', 'ball', 3);
+link('the', 'ball', 2.5);
+link('the', 'tennis', 1.5);
+link('tennis', 'ball', 3);
+link('ball', 'tossed', 3);
+link('ball', 'tennis', 2.5);
+link('to', 'serve', 2.5);
+link('serve', 'tennis', 2.5);
+link('serve', 'tossed', 1.8);
+link('serve', 'ball', 1.8);
+
+const previous: number[][] = Array.from({ length: n }, (_, i) =>
+  Array.from({ length: n }, (_, j) => (j === i - 1 ? 4 : j === i ? (i === 0 ? 4 : 1) : 0)),
+);
+
+const heads = [
+  { id: 'semantic', label: 'Head 1：語意關聯', scores: semantic },
+  { id: 'previous', label: 'Head 2：前一個詞', scores: previous },
+];
+
+const C = 50;
+const L = 70;
+const T = 64;
+---
+
+<DemoFrame
+  title="demo · Self-attention 的注意力矩陣"
+  caption="每一列是一個詞當 query，看它把注意力分給哪些詞（key）；softmax 後每列加總為 1，顏色越濃權重越高。分數是為了示意手動設定的，真實模型的權重從資料學來。打開遮罩後，每個詞只能看自己和前面的詞——GPT 這類生成模型就是這樣。"
+  interactive
+>
+  <div data-attn data-heads={JSON.stringify(heads)} data-tokens={JSON.stringify(tokens)}>
+    <div class="mb-3 flex flex-wrap items-center gap-2">
+      {
+        heads.map((h, i) => (
+          <button type="button" class="demo-btn" data-head={i} aria-pressed={i === 0 ? 'true' : 'false'}>
+            {h.label}
+          </button>
+        ))
+      }
+      <button type="button" class="demo-btn" data-role="mask" aria-pressed="false">因果遮罩（GPT）</button>
+    </div>
+
+    <svg viewBox={`0 0 ${L + n * C + 8} ${T + n * C + 8}`} class="plot attn-svg" role="img" aria-label="七個詞彼此之間的注意力權重矩陣">
+      {
+        tokens.map((t, j) => (
+          <text class="tick" x={L + j * C + C / 2} y={T - 10} text-anchor="middle" data-col={j}>
+            {t}
+          </text>
+        ))
+      }
+      <text class="tick" x={L + (n * C) / 2} y={14} text-anchor="middle">
+        key（被看的詞）
+      </text>
+      {
+        tokens.map((t, i) => (
+          <g data-row={i} class="attn-row">
+            <text class="tick attn-q" x={L - 8} y={T + i * C + C / 2 + 4} text-anchor="end">
+              {t}
+            </text>
+            {tokens.map((_, j) => (
+              <g>
+                <rect class="attn-cell" x={L + j * C + 1} y={T + i * C + 1} width={C - 2} height={C - 2} rx="4" data-i={i} data-j={j} />
+                <text class="attn-v" x={L + j * C + C / 2} y={T + i * C + C / 2 + 4} text-anchor="middle" data-vi={i} data-vj={j} />
+              </g>
+            ))}
+            <rect class="attn-hit" x={0} y={T + i * C} width={L + n * C} height={C} data-pick={i} />
+          </g>
+        ))
+      }
+    </svg>
+
+    <div class="demo-readout mt-2">
+      點一列選 query：<b data-role="q"></b> 最注意 <b data-role="top"></b>
+    </div>
+  </div>
+</DemoFrame>
+
+<style>
+  .attn-svg {
+    max-width: 440px;
+    margin-inline: auto;
+    display: block;
+  }
+  .attn-cell {
+    fill: var(--accent);
+    stroke: var(--border);
+    stroke-width: 0.5;
+    transition: fill-opacity 200ms ease-out;
+  }
+  .attn-cell[data-masked] {
+    fill: var(--bg-subtle);
+    fill-opacity: 1;
+  }
+  .attn-v {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    fill: var(--fg);
+    pointer-events: none;
+  }
+  .attn-hit {
+    fill: transparent;
+    cursor: pointer;
+  }
+  .attn-row[data-on] .attn-q {
+    fill: var(--accent);
+    font-weight: 600;
+  }
+  .attn-row[data-on] .attn-cell {
+    stroke: var(--accent);
+    stroke-width: 1.5;
+  }
+</style>
+
+<script>
+  type Head = { label: string; scores: number[][] };
+
+  document.querySelectorAll<HTMLElement>('[data-attn]').forEach((root) => {
+    const heads: Head[] = JSON.parse(root.dataset.heads!);
+    const tokens: string[] = JSON.parse(root.dataset.tokens!);
+    const $ = (k: string) => root.querySelector<HTMLElement>(`[data-role="${k}"]`)!;
+    const headBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-head]')];
+    let head = 0;
+    let masked = false;
+    let pick = 4;
+
+    function weights() {
+      return heads[head].scores.map((row, i) => {
+        const s = row.map((v, j) => (masked && j > i ? -Infinity : v));
+        const m = Math.max(...s);
+        const e = s.map((v) => Math.exp(v - m));
+        const sum = e.reduce((a, b) => a + b, 0);
+        return e.map((v) => v / sum);
+      });
+    }
+
+    function render() {
+      const w = weights();
+      root.querySelectorAll<SVGRectElement>('.attn-cell').forEach((r) => {
+        const i = +r.dataset.i!;
+        const j = +r.dataset.j!;
+        const off = masked && j > i;
+        r.toggleAttribute('data-masked', off);
+        r.style.fillOpacity = off ? '' : String(0.06 + 0.94 * w[i][j]);
+      });
+      root.querySelectorAll<SVGTextElement>('.attn-v').forEach((t) => {
+        const i = +t.dataset.vi!;
+        const j = +t.dataset.vj!;
+        t.textContent = masked && j > i ? '' : w[i][j].toFixed(2).replace(/^0/, '');
+      });
+      root.querySelectorAll<SVGGElement>('[data-row]').forEach((g) => g.toggleAttribute('data-on', +g.dataset.row! === pick));
+      const row = w[pick];
+      const top = row
+        .map((v, j) => [v, j] as const)
+        .filter(([, j]) => j !== pick)
+        .sort((a, b) => b[0] - a[0])[0];
+      $('q').textContent = tokens[pick];
+      $('top').textContent = top && top[0] > 0.001 ? `${tokens[top[1]]}（${top[0].toFixed(2)}）` : '只有自己';
+    }
+
+    headBtns.forEach((b) =>
+      b.addEventListener('click', () => {
+        head = +b.dataset.head!;
+        headBtns.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+        render();
+      }),
+    );
+    $('mask').addEventListener('click', () => {
+      masked = !masked;
+      $('mask').setAttribute('aria-pressed', String(masked));
+      render();
+    });
+    root.querySelectorAll<SVGRectElement>('[data-pick]').forEach((r) => {
+      const choose = () => {
+        pick = +r.dataset.pick!;
+        render();
+      };
+      r.setAttribute('tabindex', '0');
+      r.setAttribute('role', 'button');
+      r.setAttribute('aria-label', `選擇 ${tokens[+r.dataset.pick!]} 當 query`);
+      r.addEventListener('click', choose);
+      r.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          choose();
+        }
+      });
+    });
+    render();
+  });
+</script>

@@ -1,0 +1,110 @@
+[
+ {
+  "id": "r55",
+  "cond": "A",
+  "task": "T2",
+  "rep": 3
+ },
+ {
+  "id": "r33",
+  "cond": "B",
+  "task": "T1",
+  "rep": 2
+ },
+ {
+  "id": "r24",
+  "cond": "B",
+  "task": "T2",
+  "rep": 1
+ },
+ {
+  "id": "r32",
+  "cond": "C",
+  "task": "T1",
+  "rep": 3
+ },
+ {
+  "id": "r50",
+  "cond": "C",
+  "task": "T1",
+  "rep": 1
+ },
+ {
+  "id": "r70",
+  "cond": "C",
+  "task": "T1",
+  "rep": 2
+ },
+ {
+  "id": "r61",
+  "cond": "C",
+  "task": "T2",
+  "rep": 3
+ },
+ {
+  "id": "r39",
+  "cond": "C",
+  "task": "T2",
+  "rep": 2
+ },
+ {
+  "id": "r80",
+  "cond": "A",
+  "task": "T2",
+  "rep": 1
+ },
+ {
+  "id": "r15",
+  "cond": "A",
+  "task": "T1",
+  "rep": 2
+ },
+ {
+  "id": "r95",
+  "cond": "C",
+  "task": "T2",
+  "rep": 1
+ },
+ {
+  "id": "r30",
+  "cond": "B",
+  "task": "T1",
+  "rep": 3
+ },
+ {
+  "id": "r66",
+  "cond": "B",
+  "task": "T2",
+  "rep": 3
+ },
+ {
+  "id": "r10",
+  "cond": "A",
+  "task": "T1",
+  "rep": 3
+ },
+ {
+  "id": "r53",
+  "cond": "B",
+  "task": "T1",
+  "rep": 1
+ },
+ {
+  "id": "r38",
+  "cond": "A",
+  "task": "T1",
+  "rep": 1
+ },
+ {
+  "id": "r42",
+  "cond": "A",
+  "task": "T2",
+  "rep": 2
+ },
+ {
+  "id": "r68",
+  "cond": "B",
+  "task": "T2",
+  "rep": 2
+ }
+]

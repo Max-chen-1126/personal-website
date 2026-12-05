@@ -215,9 +215,19 @@ ${imports}
 TODO
 </Callout>
 
+<Callout type="tip" title="為什麼 Agent Architect 要懂這些">
+TODO：這一講和 LLM／Agent 實務的關係。
+</Callout>
+
 ## 第一個主題
 
-${video ? '<Timestamp at="0:00" />' : ''}TODO
+${video ? '<Timestamp at="0:00" />' : ''}TODO（用自己的話寫；引用外部來源只用 <Cite> 引一兩句）
+
+## 重點整理：Agent Architect 版
+
+| 這一講的概念 | 在 LLM / Agent 工作裡的樣子 |
+|---|---|
+| TODO | TODO |
 
 ## 自我檢核
 
@@ -231,7 +241,7 @@ TODO：答案
 
 </div>
 
-## 來源與延伸閱讀
+## 參考資料與引用
 
 ${sources.length ? sources.join('\n') : '- TODO'}
 `;

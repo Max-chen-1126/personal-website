@@ -1,0 +1,113 @@
+---
+import DemoFrame from '../mdx/DemoFrame.astro';
+
+// Bars show |w_hh|^k: how much of the gradient survives after flowing back k steps.
+const W = 600;
+const H = 220;
+const PAD = { l: 52, r: 12, t: 14, b: 34 };
+const MAXT = 50;
+const LOG_MIN = -6;
+const LOG_MAX = 6;
+const yOf = (log: number) => PAD.t + ((LOG_MAX - log) / (LOG_MAX - LOG_MIN)) * (H - PAD.t - PAD.b);
+const ticks = [-6, -3, 0, 3, 6];
+---
+
+<DemoFrame
+  title="demo · 梯度往回傳，每一步都乘上 w_hh"
+  caption="橫軸是「往回傳了幾步」，縱軸是梯度剩下的倍數 |w_hh|ᵏ（對數刻度）。w_hh 大於 1 就越乘越大（梯度爆炸），小於 1 就越乘越小（梯度消失）；序列越長，最前面的輸入越難影響訓練。這裡用單一數字示意，真實網路是矩陣，還會再乘上 tanh 的斜率（≤ 1），讓消失更嚴重。"
+  interactive
+>
+  <div data-gf data-geo={JSON.stringify({ W, H, PAD, MAXT, LOG_MIN, LOG_MAX })}>
+    <div class="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+      <label class="block">
+        <span class="flex justify-between font-mono text-xs text-fg-muted">
+          <span>遞迴權重 w_hh</span>
+          <output data-role="wv"></output>
+        </span>
+        <input type="range" min="0.3" max="2" step="0.05" value="0.5" data-role="w" />
+      </label>
+      <label class="block">
+        <span class="flex justify-between font-mono text-xs text-fg-muted">
+          <span>序列長度 T</span>
+          <output data-role="tv"></output>
+        </span>
+        <input type="range" min="2" max={MAXT} step="1" value="50" data-role="t" />
+      </label>
+    </div>
+
+    <svg viewBox={`0 0 ${W} ${H}`} class="plot mt-3" role="img" aria-label="梯度隨著往回傳的步數變大或變小">
+      {
+        ticks.map((k) => (
+          <g>
+            <line class={k === 0 ? 'axis' : 'grid'} x1={PAD.l} x2={W - PAD.r} y1={yOf(k)} y2={yOf(k)} />
+            <text class="tick" x={PAD.l - 6} y={yOf(k) + 4} text-anchor="end">
+              {k === 0 ? '1' : `10${k > 0 ? '' : '⁻'}${'⁰¹²³⁴⁵⁶'[Math.abs(k)]}`}
+            </text>
+          </g>
+        ))
+      }
+      <g data-role="bars"></g>
+      <text class="tick" x={PAD.l} y={H - 8}>
+        ← 最後一步（離損失最近）
+      </text>
+      <text class="tick" x={W - PAD.r} y={H - 8} text-anchor="end">
+        第 1 步（序列開頭）→
+      </text>
+    </svg>
+
+    <div class="demo-readout mt-2">
+      第 1 步收到的梯度倍數 |w_hh|<sup>T−1</sup> = <b data-role="first"></b> · <b data-role="state"></b>
+    </div>
+  </div>
+</DemoFrame>
+
+<style>
+  :global([data-gf] .gf-bar) {
+    fill: var(--accent);
+  }
+  :global([data-gf] .gf-bar[data-bad]) {
+    fill: var(--warn);
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-gf]').forEach((root) => {
+    const g = JSON.parse(root.dataset.geo!);
+    const $ = (k: string) => root.querySelector<HTMLElement>(`[data-role="${k}"]`)!;
+    const w = $('w') as HTMLInputElement;
+    const t = $('t') as HTMLInputElement;
+    const bars = root.querySelector('[data-role="bars"]')!;
+    const NS = 'http://www.w3.org/2000/svg';
+    const yOf = (log: number) =>
+      g.PAD.t + ((g.LOG_MAX - Math.max(g.LOG_MIN, Math.min(g.LOG_MAX, log))) / (g.LOG_MAX - g.LOG_MIN)) * (g.H - g.PAD.t - g.PAD.b);
+
+    function render() {
+      const wv = +w.value;
+      const T = +t.value;
+      const slot = (g.W - g.PAD.l - g.PAD.r) / g.MAXT;
+      bars.replaceChildren();
+      for (let k = 0; k < T; k++) {
+        const log = k * Math.log10(wv);
+        const y0 = yOf(0);
+        const y1 = yOf(log);
+        const r = document.createElementNS(NS, 'rect');
+        r.setAttribute('class', 'gf-bar');
+        r.setAttribute('x', String(g.PAD.l + k * slot + slot * 0.15));
+        r.setAttribute('width', String(slot * 0.7));
+        r.setAttribute('y', String(Math.min(y0, y1)));
+        r.setAttribute('height', String(Math.max(1, Math.abs(y1 - y0))));
+        if (Math.abs(log) >= 3) r.setAttribute('data-bad', '');
+        bars.append(r);
+      }
+      const first = wv ** (T - 1);
+      $('wv').textContent = wv.toFixed(2);
+      $('tv').textContent = String(T);
+      $('first').textContent = first >= 1e4 || first < 1e-3 ? first.toExponential(1) : first.toFixed(3);
+      $('state').textContent = first < 1e-3 ? '梯度消失：開頭幾乎學不到' : first > 1e3 ? '梯度爆炸：步伐會失控' : '還在可訓練的範圍';
+    }
+
+    w.addEventListener('input', render);
+    t.addEventListener('input', render);
+    render();
+  });
+</script>

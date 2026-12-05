@@ -1,0 +1,226 @@
+---
+title: Deep Sequence Modeling
+description: 從 RNN 到 Transformer：怎麼讓神經網路處理有順序的資料、RNN 為什麼記不久，以及 self-attention 如何取代遞迴，並對照它們在 LLM 與 Agent 開發裡的位置。
+date: 2026-12-05
+series: mit-6s191
+order: 2
+tags: [sequence-modeling, rnn, attention, transformer]
+video: https://www.youtube.com/watch?v=d02VkQ9MP44
+slides: https://introtodeeplearning.com/slides/6S191_MIT_DeepLearning_L2.pdf
+---
+
+import Callout from '../../../components/mdx/Callout.astro';
+import Recall from '../../../components/mdx/Recall.astro';
+import Timestamp from '../../../components/mdx/Timestamp.astro';
+import Cite from '../../../components/mdx/Cite.astro';
+import RnnStepper from '../../../components/demos/RnnStepper.astro';
+import RnnGradientFlow from '../../../components/demos/RnnGradientFlow.astro';
+import AttentionHeatmap from '../../../components/demos/AttentionHeatmap.astro';
+
+<Callout type="summary" title="一句話總結">
+序列資料的關鍵是「前後有關」。RNN 用一個隱藏狀態 $h_t$ 把過去一步步帶到現在，但所有資訊都擠在這個狀態裡、又只能逐步計算，記不久也不好平行化；self-attention 改成讓每個位置直接查詢所有其他位置，一次算完，成為 Transformer 與今天所有 LLM 的核心。
+</Callout>
+
+<Callout type="tip" title="為什麼 Agent Architect 要懂這些">
+LLM 就是一個做「下一個 token 預測」的序列模型。context window 為什麼有上限、長 prompt 為什麼又貴又慢、輸出為什麼是一個字一個字串流出來、RAG 的 embedding 從哪來，答案都在這一講。文末的「重點整理」表把它們對應到實務。
+</Callout>
+
+## 序列模型要解決什麼
+
+<Timestamp at="1:27" />只給一張球的照片，猜不出它下一步往哪；但給了前幾個時間點的位置，答案就很明顯。**序列建模**就是利用過去的資訊預測接下來的狀態。<Timestamp at="2:33" />這類資料到處都是：語音、文字、股價、心電圖、DNA、影片、天氣。
+
+<Timestamp at="3:41" />依輸入輸出的形狀，常見任務分四種：
+
+| 形狀 | 例子 |
+| --- | --- |
+| 一對一 | 一般分類（L1 的「會不會通過」） |
+| 多對一 | 情緒分析：一段文字 → 正面／負面 |
+| 一對多 | 看圖說話：一張圖 → 一句描述 |
+| 多對多 | 翻譯、語音辨識、**下一個詞預測（LLM）** |
+
+## RNN：帶著記憶的神經元
+
+<Timestamp at="8:24" />把 L1 的前饋網路逐個時間點套用，每一步都是獨立的，第 2 步完全不知道第 0、1 步看過什麼。<Timestamp at="11:04" />解法是加一個由網路自己維護、一步步往下傳的**隱藏狀態** $h_t$：
+
+$$
+h_t = f_W(x_t,\ h_{t-1})
+$$
+
+<Timestamp at="17:05" />展開來就是 L1 的老朋友——乘權重、相加、過啟動函數：
+
+$$
+h_t=\tanh\!\left(W_{hh}^\top h_{t-1}+W_{xh}^\top x_t\right),\qquad \hat y_t=W_{hy}^\top h_t
+$$
+
+<Timestamp at="18:26" />**重點是同一組 $W_{xh}, W_{hh}, W_{hy}$ 用在每一個時間步**。畫成迴圈或攤開成一長串都是同一個網路；每一步都可以算損失，加總就是整個序列的損失。
+
+<Cite source="StatQuest" href="https://www.youtube.com/watch?v=AsNTP8Kwu80" at="10:32">
+“…the weights and biases are shared across every input.”
+</Cite>
+
+StatQuest 用股價說明這件事：有的公司有 9 天資料、有的只有 5 天，前饋網路的輸入長度是固定的，RNN 只要多攤開幾格就好，參數數量不變。
+
+<RnnStepper />
+
+```python title="rnn.py"
+import torch.nn as nn
+
+rnn = nn.RNN(input_size=1, hidden_size=16, batch_first=True)
+out, h_n = rnn(x)   # x: (batch, T, 1)，T 可以是任意長度；h_n 是最後的隱藏狀態
+```
+
+<Timestamp at="20:44" />實務上不會自己寫 RNN cell，框架都有現成的層（Lab 1 會用到）。
+
+## 序列建模的四個設計準則
+
+<Timestamp at="22:14" />以「下一個詞預測」為例，任何序列模型都要面對：
+
+1. **把文字變成數字**（<Timestamp at="23:44" />）。神經網路只吃數字。先建詞彙表、給每個詞一個編號；one-hot 向量能表示「是哪個詞」，但每兩個詞距離都一樣，不帶語意。所以改用**學出來的 embedding**，讓意思相近的詞（learning、education）在向量空間裡靠近。今天的 LLM 則用 tokenizer 把文字切成常一起出現的片段（token）再做 embedding。
+2. **處理不同長度**（<Timestamp at="28:27" />）。前饋網路輸入長度固定，RNN 天生可以逐步吃任意長度。
+3. **記住長距離的依賴**（<Timestamp at="29:09" />）。句子開頭的資訊可能決定結尾的詞。
+4. **保留順序**（<Timestamp at="29:34" />）。「The food was good, not bad at all」和「…bad, not good at all」用的詞完全一樣，意思相反。
+
+<Cite source="MIT 6.S191 L2" href="https://www.youtube.com/watch?v=d02VkQ9MP44" at="27:46">
+“In all cases… neural networks operate on numerical inputs.”
+</Cite>
+
+## 訓練 RNN：梯度爆炸與消失
+
+<Timestamp at="30:35" />RNN 一樣用反向傳播訓練，只是誤差要沿著時間一路往回傳，叫做 **BPTT（backpropagation through time）**。<Timestamp at="32:48" />問題在於每往回一步就要再乘一次 $W_{hh}$：
+
+- **梯度爆炸**（<Timestamp at="33:22" />）：$W_{hh}$ 偏大，乘下去越來越大，步伐失控。對策是 **gradient clipping**，把梯度大小設上限。
+- **梯度消失**（<Timestamp at="33:46" />）：$W_{hh}$ 偏小，乘下去趨近 0，開頭的輸入幾乎影響不到訓練。結果是模型偏向只學短期關係（<Timestamp at="34:48" />）。
+
+StatQuest 的算法很直觀：權重 2、攤開 50 步，就是 $2^{50}$；權重 0.5 則是 $0.5^{50}\approx 10^{-15}$。
+
+<RnnGradientFlow />
+
+<Timestamp at="36:10" />經典解法是 **LSTM**（Hochreiter 與 Schmidhuber，1997）：用「閘門」控制哪些資訊要保留、更新或輸出，讓梯度比較不會消失。<Timestamp at="36:39" />課堂應用是用 RNN 續寫舒伯特的《未完成交響曲》，也是 Lab 1 的音樂生成作業。
+
+## 從 RNN 到 Attention
+
+<Timestamp at="38:49" />RNN 有三個根本限制：
+
+| 限制 | 原因 |
+| --- | --- |
+| 編碼瓶頸 | 整段歷史都要擠進固定大小的 $h_t$ |
+| 慢、無法平行 | 第 $t$ 步必須等第 $t-1$ 步算完 |
+| 記不久 | 梯度消失 + 瓶頸，長距離依賴很難學 |
+
+<Timestamp at="40:58" />直接把所有時間點串成一個大向量丟進前饋網路？可以平行，但參數隨長度暴增，而且丟失了順序，也沒辦法挑出重要的部分。
+
+台大陳縕儂老師的 ADL 課從另一個角度比較：RNN 能處理順序但無法平行；CNN 容易平行，但一層只看到鄰近的詞，要看很遠就得疊很多層。**Self-attention 兩者兼得**：每個詞直接和所有詞算關聯，各位置獨立計算、可以完全平行，距離再遠也只要一步。
+
+## Self-attention：用搜尋來理解
+
+<Timestamp at="43:15" />核心問題：網路能不能自己學會「輸入裡哪些部分比較重要」？<Timestamp at="44:28" />課堂用 YouTube 搜尋比喻：
+
+- **Query（Q）**：你輸入的搜尋詞「deep learning」。
+- **Key（K）**：每支影片的標題，用來和 query 比相似度。
+- **Value（V）**：真正取回的內容，也就是影片本身。
+
+<Timestamp at="47:05" />Self-attention 把這套搬進一個句子裡，每個詞同時扮演三種角色：
+
+1. **位置編碼**（<Timestamp at="47:40" />）：一次輸入整句、不再逐步處理，所以要另外把「第幾個位置」加進 embedding。
+2. **算出 Q、K、V**（<Timestamp at="48:17" />）：同一份輸入分別乘上三個學出來的矩陣 $W_Q, W_K, W_V$。
+3. **注意力權重**（<Timestamp at="49:38" />）：Q 和 K 做點積衡量相似度，除以 $\sqrt{d_k}$ 縮放，再用 softmax 變成 0–1、總和為 1 的權重。
+4. **取出特徵**（<Timestamp at="52:21" />）：用權重對 V 做加權總和。
+
+$$
+\text{Attention}(Q,K,V)=\text{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right)V
+$$
+
+課堂說這個相似度「也叫 cosine similarity」，嚴格來說是縮放過的點積：方向一致時分數高，但沒有除以向量長度。除以 $\sqrt{d_k}$ 是因為維度越高點積越大，softmax 會變得太尖、梯度變小。
+
+<AttentionHeatmap />
+
+3Blue1Brown 補了兩個課堂沒細講、但對理解 LLM 很重要的細節：
+
+- **因果遮罩（masking）**：生成模型訓練時，後面的詞不能影響前面的詞，否則等於偷看答案。做法是在 softmax 前把這些分數設成 $-\infty$，softmax 後就變成 0，每列仍然加總為 1。
+- **成本是長度的平方**：注意力矩陣是 $n\times n$，這就是 context window 很難無限拉長的原因。
+
+<Cite source="3Blue1Brown・Attention in transformers" href="https://www.youtube.com/watch?v=eMlx5fFNoYc" at="12:42" translated>
+注意力模式的大小等於上下文大小的平方。
+</Cite>
+
+```python title="attention.py"
+import math
+import torch
+
+def attention(Q, K, V, causal=False):
+    scores = Q @ K.transpose(-2, -1) / math.sqrt(Q.size(-1))   # 每一對 query–key 的相似度
+    if causal:                                                  # GPT：不能看後面的 token
+        n = scores.size(-1)
+        future = torch.triu(torch.ones(n, n, dtype=torch.bool), diagonal=1)
+        scores = scores.masked_fill(future, float("-inf"))
+    return scores.softmax(dim=-1) @ V                           # 對 value 加權總和
+```
+
+## Transformer
+
+<Timestamp at="53:40" />上面這組運算叫一個 **attention head**。<Timestamp at="54:04" />**多頭注意力**讓多個 head 平行運作，各自學不同的關聯（上面 demo 的兩個 head 就是例子）；Transformer 再把多頭注意力和前饋層（MLP）交替疊很多層，越深的位置能整合越多上下文。
+
+規模感（3Blue1Brown 對 GPT-3 的估算）：每層 96 個 head、共 96 層，注意力相關參數約 580 億，只佔 1750 億總參數的三分之一左右，其餘大多在 MLP。注意力真正的優勢在於**非常適合平行運算**，能吃滿 GPU，模型才得以一路放大。
+
+<Timestamp at="54:50" />Transformer 不只用在語言：蛋白質結構預測（AlphaFold）、電腦視覺（Vision Transformer，L3 會講）都以它為骨幹。原始論文〈Attention Is All You Need〉（2017）用的是翻譯任務的 encoder–decoder 架構，除了自注意力，decoder 還有一組 **cross-attention** 去看 encoder 的輸出；GPT 這類模型只保留 decoder 那一半。
+
+<Callout type="note" title="想看完整的資料流">
+- [Transformer Explainer](https://poloclub.github.io/transformer-explainer/)（Georgia Tech Polo Club）：在瀏覽器裡跑一個 GPT-2，輸入自己的句子，逐步看 embedding、Q/K/V、注意力矩陣、遮罩到下一個 token 的機率，也能調 temperature。
+- [LLM Visualization](https://bbycroft.net/llm)（Brendan Bycroft）：3D 呈現 nano-GPT、GPT-2、GPT-3 的每一層計算，適合建立規模感。
+</Callout>
+
+## 重點整理：Agent Architect 版
+
+| 這一講的概念 | 在 LLM / Agent 工作裡的樣子 |
+| --- | --- |
+| Embedding | RAG 的向量搜尋：把文件和問題轉成向量比相似度，模型內部用的是同一個概念 |
+| Q / K / V 搜尋類比 | 檢索系統的直覺：query 對 key 算相似度、取回 value |
+| RNN 的隱藏狀態瓶頸 | Agent 的「對話摘要記憶」就像 $h_t$：壓成固定大小會遺失細節；把原文留在 context 則像 attention，能回頭查但成本高 |
+| 注意力成本 $\propto n^2$ | context window 有上限、長 prompt 貴又慢；用 prompt caching、精簡工具描述、只放需要的檢索結果 |
+| 因果遮罩 | 生成只能一個 token 一個 token 往後，輸出越長延遲越高，所以要串流（streaming） |
+| 位置編碼 | 順序有意義：指示、範例、檢索片段放在哪裡都可能影響結果 |
+| 多頭注意力、多層 | 同一段文字被多種關係同時解讀；模型越大能力越強，但推論成本也越高 |
+| 梯度爆炸、clipping | 微調時 loss 突然暴衝或變 NaN，先檢查 learning rate 和 gradient clipping |
+
+## 自我檢核
+
+先遮住答案，再用紙筆或口頭推導。
+
+<div class="not-prose my-6">
+
+<Recall q="RNN 可以處理任意長度的序列，為什麼參數數量不會跟著變多？">
+每個時間步重複使用同一組權重 $W_{xh}, W_{hh}, W_{hy}$；序列變長只是多攤開幾格，不是多一組參數。
+</Recall>
+
+<Recall q="w_hh = 0.5、序列長度 50，傳回第 1 步的梯度大約剩原本的多少？會造成什麼結果？">
+$0.5^{49}\approx 1.8\times10^{-15}$，幾乎為 0（梯度消失）。序列開頭的輸入幾乎影響不到權重更新，模型只學得到短期關係。
+</Recall>
+
+<Recall q="為什麼不直接用 one-hot 向量當作詞的表示？">
+one-hot 讓任兩個詞的距離都一樣，無法表達「learning 和 education 比較像」；維度也等於詞彙表大小，非常大。學出來的 embedding 維度小、又帶有語意。
+</Recall>
+
+<Recall q="Self-attention 裡為什麼要除以 √d_k？">
+維度越高，點積的數值越大，softmax 會變得極端（幾乎只選一個），梯度跟著變小。除以 $\sqrt{d_k}$ 讓分數維持在合理範圍。
+</Recall>
+
+<Recall q="context 從 4k token 拉長到 128k token，每一層注意力矩陣的大小變成幾倍？">
+長度變 32 倍，矩陣是 $n\times n$，所以是 $32^2=1024$ 倍。這就是長 context 又貴又慢的原因。
+</Recall>
+
+<Recall q="Agent 的長對話記憶：「滾動摘要」和「保留完整對話」各像這一講的哪個架構？各有什麼代價？">
+滾動摘要像 RNN 的隱藏狀態：大小固定、便宜，但細節會在壓縮中遺失。保留完整對話像 attention：每次都能回頭看任何一句，但成本隨長度增加，最後會撞到 context 上限。實務上常混用：近期原文加上較早內容的摘要或檢索。
+</Recall>
+
+</div>
+
+## 參考資料與引用
+
+本篇的段落順序與時間戳依 MIT 6.S191 第二講；RNN 的直觀說明參考 StatQuest，注意力機制的細節參考 3Blue1Brown 與台大 ADL 課程。引文只節錄短句並附原片時間點；所有圖表與互動示範都是本筆記自製，注意力矩陣的分數為示意用。
+
+- MIT 6.S191（2026）Lecture 2 — [影片](https://www.youtube.com/watch?v=d02VkQ9MP44)、[投影片 PDF](https://introtodeeplearning.com/slides/6S191_MIT_DeepLearning_L2.pdf)、[課程網站](https://introtodeeplearning.com)
+- StatQuest — [Recurrent Neural Networks (RNNs), Clearly Explained](https://www.youtube.com/watch?v=AsNTP8Kwu80)：攤開 RNN（7:42）、權重共享（10:32）、梯度爆炸與消失（11:24）
+- 3Blue1Brown — [Attention in transformers, step-by-step](https://www.youtube.com/watch?v=eMlx5fFNoYc)：注意力模式（4:29）、遮罩（11:09）、context 大小（12:42）、多頭注意力（19:25）、GPT-3 參數估算（24:16）
+- 陳縕儂 台大 ADL — [Self-Attention & Transformer](https://www.youtube.com/watch?v=hsrv3GYxvZY)：RNN、CNN 與 self-attention 的比較，encoder–decoder 的三種注意力
+- [Transformer Explainer](https://poloclub.github.io/transformer-explainer/)、[LLM Visualization](https://bbycroft.net/llm)：互動視覺化
+- Vaswani et al. (2017). [Attention Is All You Need](https://arxiv.org/abs/1706.03762)
