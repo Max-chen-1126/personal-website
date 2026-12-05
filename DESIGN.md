@@ -331,7 +331,7 @@ System Design Interview Vol.1          ██░░░░░░░░  2/12
 - [x] `ThemeToggle`（三態）
 - [x] 跨文件 View Transitions + prefetch
 - [x] 首頁（介紹 + Quick Links + 系列／最近更新的佔位）、404 頁、favicon
-- [x] Lighthouse 實測（2026-12-05，PageSpeed Insights，正式網址）：首頁行動版與桌面版四項皆 100；筆記頁效能 100、最佳做法 100、SEO 100，無障礙 96 → 修正示範按鈕對比後重測（見 Phase 4）
+- [x] Lighthouse 實測（2026-12-05，PageSpeed Insights，正式網址）：首頁與筆記頁、行動版與桌面版，四項皆 100（筆記頁原本無障礙 96，修正示範按鈕對比後為 100；LCP 行動版 1.1–1.5 s、桌面版 0.3–0.5 s）
 - **完成條件**：切換主題、重新整理、換頁都不會閃爍；Lighthouse 四項分數 ≥ 95。
 
 ### Phase 2 — 內容模型與閱讀體驗
@@ -360,12 +360,12 @@ System Design Interview Vol.1          ██░░░░░░░░  2/12
 
 見 §7。**完成條件**：`https://weilingchen.fyi` 可以連上，`www` 會導向根網域，push 到 `main` 會自動部署，PR 會產生預覽網址。
 
-- [x] Workers Builds 連結 GitHub，push 到 `main` 自動部署（2026-12-05）
+- [x] Workers Builds 連結 GitHub，push 到 `main` 自動部署（2026-12-05；Git 連線曾中斷，重新連結後 push 約 50 秒上線）
 - [x] `weilingchen.fyi` 自訂網域、HTTPS；路徑、尾斜線導向、404、RSS、sitemap、搜尋索引、安全與快取標頭都在正式網址確認過
 - [x] `www` 導向根網域：`www` A 紀錄 `192.0.2.0`（Proxied）+ Redirect Rule，301，保留路徑與 query string
 - [x] **Always Use HTTPS** 已開啟：`http://` 301 到 `https://`
 - [ ] 第一個 PR 確認 Preview 網址（Worker 的 workers.dev 目前是 Disabled，需確認是否影響 Preview）
-- [x] Lighthouse（PageSpeed Insights）：見 Phase 2；筆記頁的對比問題（示範按鈕選取狀態 4.45:1）已把底色從 12% 調到 8%（4.69:1）
+- [x] Lighthouse（PageSpeed Insights）四項皆 100，見 Phase 2；筆記頁的對比問題（示範按鈕選取狀態 4.45:1）已把底色從 12% 調到 8%（4.69:1）
 
 **量測注意**：本機 `npx lighthouse`（Chrome 154 headless）會多出一支 153 KB、看起來來自同網域的 script，桌面版分數因此掉到 65–70；直接用 curl 請求同一網址是 404，瀏覽器實際載入也沒有它，所以是本機 Chrome 的問題，不是網站的。效能分數以 PageSpeed Insights 為準。
 
@@ -403,7 +403,7 @@ System Design Interview Vol.1          ██░░░░░░░░  2/12
    - Build command：`npm run build`；Deploy command：`npx wrangler deploy`；Non-production branch deploy command：`npx wrangler preview`。
    - 不需要設定環境變數。
 2. 第一次部署會依 `routes` 綁定 `weilingchen.fyi`。若根網域已有 A / CNAME 紀錄會失敗，需先刪除；若 build token 權限不足，改在 Worker 的 **Settings → Domains & Routes** 手動加入。
-3. `www` 導向根網域：
+3. `www` 導向根網域（已完成）：
    - DNS 新增 `A` 紀錄 `www` → `192.0.2.0`，**Proxied**（佔位位址，請求不會真的送到那裡）。
    - **Rules → Redirect Rules** → 範本「Redirect from WWW to root」，301，保留 query string。
    - 靜態資源的 `_redirects` 不能依主機名稱導向，所以用 Redirect Rule。
@@ -411,6 +411,8 @@ System Design Interview Vol.1          ██░░░░░░░░  2/12
 5. 開啟 **Web Analytics**（不用 cookie，不需要同意橫幅）。
 6. 網域已設定 2027-11-05 自動續約，確認付款方式有效即可。
 7. Preview 網址預設公開（有 `X-Robots-Tag: noindex`）。內容本來就公開，暫不加 Cloudflare Access。
+
+**疑難排解**：push 後網站沒更新時，先看 Worker 的 **Settings → Builds** 是否顯示「disconnected from your Git account」。是的話到 **Manage** 確認 GitHub App「Cloudflare Workers and Pages」能存取這個 repo，必要時 Disconnect 後重新 Connect（不影響已上線的版本與網域），再 push 一次觸發建置。
 
 ### 7.1 讀者回饋：giscus 留言
 
