@@ -319,7 +319,7 @@ System Design Interview Vol.1          ██░░░░░░░░  2/12
 - [x] RSS（全文）：`/rss.xml` 用 container API 渲染 MDX，互動示範換成「到網站上查看」連結；`<head>` 有 alternate link，頁尾有 rss 連結
 - [x] sitemap、`<SEO>`（canonical、OG / Twitter、article meta、JSON-LD、共用 OG 圖 `public/og.png`，由 `scripts/og-image.mjs` 產生）、`robots.txt`
 - [x] 標籤頁 `/tags/`、`/tags/[tag]/`，`site.ts` 的 `nav` 加回 tags
-- [x] giscus 留言（捲到附近才載入、跟著主題切換）+「在 GitHub 上建議修改」連結；`categoryId` 填入前留言區不顯示（§7.1）
+- [x] giscus 留言（捲到附近才載入、跟著主題切換）+「在 GitHub 上建議修改」連結；已設定 `categoryId`（§7.1）
 - [x] GitHub Actions：`npm ci` → `astro check` → build → 確認 Pagefind 索引存在；Node 版本讀 `.node-version`
 - [ ] 上線後用 opengraph.xyz 之類的工具確認分享卡片（Phase 4 部署後）
 - **完成條件**：搜尋中文關鍵字能找到內容；在 opengraph.xyz 之類的工具預覽分享卡片正常。

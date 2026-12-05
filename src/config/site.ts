@@ -18,7 +18,7 @@ export const SITE = {
     repo: 'Max-chen-1126/personal-website',
     repoId: 'R_kgDOWHhXFQ',
     category: 'Comments',
-    categoryId: '',
+    categoryId: 'DIC_kwDOWHhXFc4DMtr3',
   },
   links: [
     { label: 'GitHub', href: 'https://github.com/Max-chen-1126' },
