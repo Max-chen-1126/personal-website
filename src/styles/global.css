@@ -4,7 +4,7 @@
 /* Dark variant follows the resolved theme set on <html data-theme>. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-/* ── Design tokens (contrast: tests/static/design-system) ─────────────────────────────────────── */
+/* ── Design tokens (contrast: tests/static/design-system) ────── */
 :root {
   --bg: #fbfaf8;
   --bg-subtle: #f3f2ee;
