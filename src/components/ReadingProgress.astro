@@ -1,0 +1,39 @@
+---
+// Thin accent bar at the top of the viewport showing how much of the note body has been read.
+// Pure CSS (scroll-driven animations); browsers without support simply don't show it.
+// The tracked element sets `view-timeline: --note-body` and an ancestor sets `timeline-scope`.
+---
+
+<div class="read-progress" aria-hidden="true"></div>
+
+<style>
+  .read-progress {
+    display: none;
+  }
+  @supports (animation-timeline: view()) {
+    .read-progress {
+      display: block;
+      position: fixed;
+      inset: 0 0 auto 0;
+      z-index: 40;
+      height: 2px;
+      background: var(--accent);
+      transform-origin: 0 50%;
+      transform: scaleX(0);
+      pointer-events: none;
+      animation: read-grow linear both;
+    }
+    /* Separate, more specific rule: the CSS minifier would otherwise fold the timeline into the
+       `animation` shorthand, which browsers reject. */
+    div.read-progress {
+      animation-timeline: --note-body;
+      /* 0% when the body's top reaches the viewport top, 100% when its end reaches the bottom. */
+      animation-range: contain 0% contain 100%;
+    }
+  }
+  @keyframes read-grow {
+    to {
+      transform: scaleX(1);
+    }
+  }
+</style>

@@ -42,6 +42,7 @@ npm run dev        # http://localhost:4321
 npm run build      # 輸出到 dist/
 npm run preview    # 預覽 build 結果（搜尋功能只在這裡可用）
 npm run check      # TypeScript / Astro 型別檢查
+npm run new        # 建立新筆記（草稿）
 ```
 
 ## 注意事項

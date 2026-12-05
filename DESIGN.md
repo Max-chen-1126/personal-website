@@ -104,10 +104,10 @@
 | TOC 捲動高亮 | `IntersectionObserver` | P1 |
 | 程式碼複製 | Expressive Code 內建 | P1 |
 | 系列上下篇 | build 時計算 | P1 |
-| `Cmd/Ctrl + K` 搜尋 | Pagefind UI 包在 `<dialog>` 裡 | P2 |
-| 閱讀進度條（頁首細線） | `scroll` + `requestAnimationFrame` | P2 |
+| `Cmd/Ctrl + K`、`/` 搜尋 | Pagefind JS API + 自製 `<dialog>` | P2 |
+| 閱讀進度條（頁首 2px 細線，只算筆記本文） | CSS scroll-driven animation（`view-timeline`），不用 JS；不支援的瀏覽器不顯示 | P2 |
 | 標題錨點 `#` | `rehype-autolink-headings` | P2 |
-| 鍵盤導覽 `j/k` 或 `←/→` 切換上下篇 | 小段 script | P3 |
+| 鍵盤導覽：`j/k` 上下段（h2）、`[` / `]` 上下章、`?` 快捷鍵說明 | 小段 script；輸入框內、有 dialog 開著時不作用 | P3 |
 
 - **所有動畫遵守 `prefers-reduced-motion`**。
 - 動畫時間 150–200ms，`ease-out`。
@@ -147,7 +147,7 @@
 | `<GradientDescent>` | 非凸損失上的梯度下降，比較三種學習率與起始點 | ✓ |
 | `<OverfittingCurves>` | 訓練／驗證損失示意與 early stopping | — |
 
-之後可能加：`<Compare>`（左右對照）、`<Steps>`（編號步驟）、`<Embed>`（iframe 嵌入獨立 HTML 作品）。
+之後可能加：`<Compare>`（左右對照）、`<Steps>`（編號步驟）、`<Embed>`（點擊才載入的 YouTube / Colab 嵌入）、`<Chart>`（從 `plot.ts` 抽出的通用圖表）。原則是第二篇筆記真的需要時才抽，不預先做。作業頁專用的 `<RepoCard>`、`<CodeRef>` 見 §5「作業頁」。
 
 原則：
 - 互動示範用 Astro 元件內的原生 `<script>`（同一頁多個實例也能運作），不引入 UI framework；圖表在 build 時算成 SVG，不用圖表 library。
@@ -287,6 +287,38 @@ System Design Interview Vol.1          ██░░░░░░░░  2/12
 - 標題、簡介、原始來源連結、狀態徽章、進度條。
 - 章節列表：`01  標題  日期`；`outline` 裡還沒寫的章節以灰色顯示「整理中」。
 
+### 作業頁（已設計，尚未實作）
+
+課程作業（例如 MIT 6.S191 的 Labs）連到自己做的 GitHub repo，並說明做法與結果。作業是自己動手做的成果，比聽課筆記更能代表作者，所以要有專門的呈現方式。
+
+**內容模型：作業也是一篇筆記，不另開 collection。** `notes` schema 增加：
+
+| 欄位 | 說明 |
+|---|---|
+| `kind` | `lecture`（預設）或 `lab` |
+| `repo?` | 作業的 GitHub repo 網址（`kind: lab` 時必填） |
+| `commit?` | 這篇文章對應的 commit SHA；`<CodeRef>` 依此取程式碼 |
+| `colab?` | Colab 連結，顯示「Open in Colab」按鈕 |
+
+- 系列的 `outline` 每項也可加 `kind: lab`，讓尚未完成的作業一樣顯示在章節列表。
+- 作業和講課依 `order` 排在同一個系列裡；章節列表、上下篇卡片在作業前標一個 `lab` 標籤；系列頁另外列出「作業」區塊。
+- 搜尋、RSS、標籤不需要修改。
+
+**元件**
+
+| 元件 | 用途 |
+|---|---|
+| `<RepoCard>` | 文章開頭：repo 名稱、說明、主要語言、最後更新時間、Open in Colab。build 時呼叫 GitHub API（CI 用 `GITHUB_TOKEN` 避開每小時 60 次的限制）；失敗時改用 frontmatter，不讓 build 失敗 |
+| `<CodeRef path lines?>` | build 時從 repo 依 `commit` 抓指定檔案與行數，用 Expressive Code 顯示，標題列連到 GitHub 對應行號。文章引用的程式碼不必複製貼上，固定 commit 後 repo 重構也不會讓舊文章壞掉 |
+| `<Steps>` | 做法拆成編號步驟 |
+| `<Figure>`（既有） | 訓練曲線、指標表。圖片放進筆記資料夾，不直接連 repo 裡的檔案 |
+
+**文章結構**（`npm run new` 選作業時套用的模板）：目標（作業要求）→ 我的做法 → 結果（指標表、曲線）→ 踩到的坑 → 還可以怎麼改進。
+
+**注意**
+- `<CodeRef>`、`<RepoCard>` 需要作業 repo 是 public。
+- repo 若包含課程提供的起始程式碼，要確認其授權，並在 repo 的 README 註明哪些是課程提供、哪些是自己寫的。
+
 ---
 
 ## 6. 開發階段（以完成條件驗收）
@@ -333,9 +365,9 @@ System Design Interview Vol.1          ██░░░░░░░░  2/12
 - [ ] 每篇文章自動產生 OG 圖（satori，需要中文字型子集化）
 - [ ] Mermaid（lazy-load）
 - [ ] 進階 MDX 元件：`<Chart>`、`<Demo>`、`<Compare>`、`<Steps>`、`<Embed>`
-- [ ] 閱讀進度條、`j/k` 鍵盤導覽
-- [ ] 新增筆記的模板 script（`npm run new`）
-- [ ] 與 `course-note-taker` 產生的筆記格式對齊，可以直接貼進來使用
+- [x] 閱讀進度條、`j/k` 鍵盤導覽（另有 `[` / `]` 換章、`?` 說明）
+- [x] 新增筆記的模板 script（`npm run new`）
+- [ ] 作業頁：`kind: lab`、`<RepoCard>`、`<CodeRef>`、`<Steps>`、作業模板（設計見 §5「作業頁」）
 
 ---
 
@@ -379,8 +411,12 @@ Repo 是公開的，網站原始碼與筆記本來就公開，但以下內容**�
 ## 8. 寫作流程
 
 ```bash
-# 1. 新增筆記
-src/content/notes/<series>/<NN>-<slug>.mdx  # 有圖片時改用 <NN>-<slug>/index.mdx
+# 1. 新增筆記（互動式問答；自動帶出下一章編號與大綱章名，建立草稿）
+npm run new
+#    也可以直接給參數：
+#    npm run new -- --series mit-6s191 --title "Deep Sequence Modeling" --tags "deep-learning, rnn"
+#    → src/content/notes/<series>/<NN>-<slug>.mdx（有圖片時手動改成 <NN>-<slug>/index.mdx）
+#    寫完把 draft 改成 false
 
 # 2. 本地預覽
 npm run dev
@@ -436,6 +472,9 @@ draft: false
 | 2026-12-05 | OG 圖先用全站共用的一張靜態圖（sharp 腳本產生） | 每篇動態產生的成本不值得，之後有需要再做 |
 | 2026-12-05 | KaTeX 的 MathML 不進搜尋索引 | 否則摘要會出現原始 TeX |
 | 2026-12-05 | CI 只做 check + build，部署交給 Cloudflare | 部署設定在 Phase 4 |
+| 2026-12-05 | 閱讀進度條用 CSS scroll-driven animation | 不用 JS；Firefox 等不支援的瀏覽器不顯示，不影響閱讀 |
+| 2026-12-05 | 鍵盤導覽 `j/k` 跳 h2、`[` `]` 換章 | 以段落為單位比逐行捲動實用；換章沿用上下篇連結 |
+| 2026-12-05 | 作業頁先設計、之後再實作；作業是 `kind: lab` 的筆記 | 跟講課排在同一系列，搜尋、RSS、標籤不用改 |
 
 ## 10. 待決定事項
 

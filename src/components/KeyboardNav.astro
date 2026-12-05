@@ -1,0 +1,126 @@
+---
+// Note-page shortcuts: j/k between sections, [ / ] between chapters, ? for help.
+// Search shortcuts (⌘K, /) live in Search.astro and are only listed here.
+---
+
+<dialog class="kbd-help" aria-labelledby="kbd-help-h" data-kbd-help>
+  <h2 id="kbd-help-h"><span class="text-accent">$</span> 鍵盤快捷鍵</h2>
+  <dl>
+    <dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>下一段 / 上一段</dd>
+    <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>上一章 / 下一章</dd>
+    <dt><kbd>/</kbd> <kbd data-search-kbd>⌘K</kbd></dt><dd>搜尋</dd>
+    <dt><kbd>?</kbd></dt><dd>顯示這個說明</dd>
+    <dt><kbd>esc</kbd></dt><dd>關閉</dd>
+  </dl>
+</dialog>
+
+<style>
+  .kbd-help {
+    width: min(22rem, calc(100vw - 2rem));
+    margin: auto;
+    padding: 1.25rem 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: var(--bg);
+    color: var(--fg);
+    box-shadow: 0 24px 48px -12px rgb(0 0 0 / 0.25);
+  }
+  .kbd-help[open] {
+    animation: kbd-pop 160ms ease-out;
+  }
+  .kbd-help::backdrop {
+    background: color-mix(in srgb, var(--bg) 55%, transparent);
+    backdrop-filter: blur(3px);
+  }
+  @keyframes kbd-pop {
+    from {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.99);
+    }
+  }
+  h2 {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    color: var(--fg-muted);
+  }
+  dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.6rem 1.25rem;
+    margin-top: 1rem;
+    font-size: 0.875rem;
+  }
+  dt {
+    white-space: nowrap;
+  }
+  kbd {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    border: 1px solid var(--border);
+    border-bottom-width: 2px;
+    border-radius: 0.25rem;
+    padding: 0 0.35rem;
+  }
+</style>
+
+<script>
+  const help = document.querySelector<HTMLDialogElement>('[data-kbd-help]')!;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // A heading we just jumped to sits at its scroll-margin-top (24px), so it counts as "current":
+  // j goes to the first heading below 40px, k to the last one above 10px.
+  const BELOW = 40;
+  const ABOVE = 10;
+
+  function sections() {
+    return [...document.querySelectorAll<HTMLElement>('.prose h2[id]')];
+  }
+
+  function jump(dir: 1 | -1) {
+    const hs = sections();
+    if (!hs.length) return;
+    const tops = hs.map((h) => h.getBoundingClientRect().top);
+    const target =
+      dir === 1 ? hs[tops.findIndex((t) => t > BELOW)] : hs[tops.findLastIndex((t) => t < ABOVE)];
+    if (target) {
+      target.scrollIntoView({ behavior: reduced.matches ? 'auto' : 'smooth', block: 'start' });
+      history.replaceState(null, '', `#${target.id}`);
+    } else if (dir === -1) {
+      window.scrollTo({ top: 0, behavior: reduced.matches ? 'auto' : 'smooth' });
+      history.replaceState(null, '', location.pathname);
+    }
+  }
+
+  function follow(rel: 'prev' | 'next') {
+    const a = document.querySelector<HTMLAnchorElement>(`a[rel="${rel}"]`);
+    if (a) location.href = a.href;
+  }
+
+  const typing = (t: EventTarget | null) =>
+    t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+
+  document.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || typing(e.target)) return;
+    if (help.open) {
+      if (e.key === '?') help.close();
+      return;
+    }
+    if (document.querySelector('dialog[open]')) return; // e.g. search is open
+    const actions: Record<string, () => void> = {
+      j: () => jump(1),
+      k: () => jump(-1),
+      '[': () => follow('prev'),
+      ']': () => follow('next'),
+      '?': () => help.showModal(),
+    };
+    const action = actions[e.key];
+    if (action) {
+      e.preventDefault();
+      action();
+    }
+  });
+
+  document.querySelectorAll('[data-kbd-help-open]').forEach((b) => b.addEventListener('click', () => help.showModal()));
+  help.addEventListener('click', (e) => {
+    if (e.target === help) help.close();
+  });
+</script>
