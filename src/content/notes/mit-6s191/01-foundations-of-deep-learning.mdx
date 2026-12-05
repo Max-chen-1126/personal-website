@@ -16,13 +16,10 @@ import Timestamp from '../../../components/mdx/Timestamp.astro';
 import Cite from '../../../components/mdx/Cite.astro';
 import TrainingLoop from '../../../components/demos/TrainingLoop.astro';
 import PerceptronDiagram from '../../../components/demos/PerceptronDiagram.astro';
-import PerceptronPlayground from '../../../components/demos/PerceptronPlayground.astro';
 import ActivationExplorer from '../../../components/demos/ActivationExplorer.astro';
 import SoftmaxPlayground from '../../../components/demos/SoftmaxPlayground.astro';
-import LossSurfaceCompare from '../../../components/demos/LossSurfaceCompare.astro';
 import GradientDescent2D from '../../../components/demos/GradientDescent2D.astro';
 import BackpropStepper from '../../../components/demos/BackpropStepper.astro';
-import DropoutDemo from '../../../components/demos/DropoutDemo.astro';
 import OverfittingCurves from '../../../components/demos/OverfittingCurves.astro';
 
 <Callout type="summary" title="一句話總結">
@@ -32,7 +29,7 @@ import OverfittingCurves from '../../../components/demos/OverfittingCurves.astro
 <TrainingLoop />
 
 <Callout type="tip" title="為什麼 Agent Architect 要懂這些">
-Agent 開發多半是呼叫現成模型，不會從零訓練。但 LLM 本質上就是一個「預測下一個 token 的分類器」：temperature、logprobs、微調時的 learning rate 與 eval loss、為什麼要留一份沒用來調整的測試集，背後都是這一講的概念。各節末尾的「Agent 視角」標出它們在實務裡出現的位置。
+Agent 開發多半是呼叫現成模型，不會從零訓練。但 LLM 本質上就是一個「預測下一個 token 的分類器」：temperature、logprobs、微調時的 learning rate 與 eval loss、為什麼要留一份沒用來調整的測試集，背後都是這一講的概念。文末的「重點整理」表把它們對應到實務。
 </Callout>
 
 ## 課程導言（0:00–12:37）
@@ -42,10 +39,6 @@ Agent 開發多半是呼叫現成模型，不會從零訓練。但 LLM 本質上
 - <Timestamp at="2:59" />**大模型與小模型兩條路**：GPT-4 這類模型背後是數億美元的 GPU 資料中心；另一方面，小模型開始直接跑在手機上。
 - <Timestamp at="4:08" />**現場示範**：飛航模式的手機上，語言模型解出模 7 的方程式；端到端語音模型直接「音訊進、音訊出」，不經過文字轉換，所以延遲低、保留語氣。講者提到這是 Liquid AI 一週前發布、約 20 億參數的開源模型，並稱它在各項基準上超過原版 GPT-4。
 - <Timestamp at="9:39" />**課程形式**：技術講課 + 每天一個軟體實驗（Lab 1 音樂生成、Lab 2 人臉偵測、Lab 3 微調並評估 LLM），TensorFlow 與 PyTorch 兩種版本；最後一天是 3–5 分鐘的專題提案競賽。
-
-<Callout type="tip" title="Agent 視角">
-裝置端小模型讓 Agent 架構多了一個選項：隱私敏感、需要低延遲或離線的步驟交給本機模型，困難的推理再送雲端大模型。語音 Agent 若用端到端音訊模型，能少掉「語音轉文字 → LLM → 文字轉語音」兩段轉換的延遲與語氣損失。
-</Callout>
 
 ## AI、ML、DL 與「為什麼是現在」
 
@@ -64,23 +57,17 @@ Agent 開發多半是呼叫現成模型，不會從零訓練。但 LLM 本質上
 
 <Timestamp at="15:44" />單一神經元（perceptron）做三件事：輸入和權重做內積、加上偏置、通過非線性的啟動函數。
 
-<Cite source="MIT 6.S191 L1" href="https://www.youtube.com/watch?v=II4giR4vOOo" at="24:46">
-“Dot product, add a bias, and apply a nonlinearity.”
-</Cite>
-
 <PerceptronDiagram />
 
 $$
 z = w^\top x + b,\qquad \hat y = g(z)
 $$
 
-課堂例子：$w=(3,-2)$、$b=1$，代入 $x=(-1,2)$ 得 $z=1-3-4=-6$，sigmoid 後 $\hat y\approx0.0025$。$z=0$ 的地方就是決策邊界，下面可以自己調整權重看邊界怎麼動：
-
-<PerceptronPlayground />
+課堂例子：$w=(3,-2)$、$b=1$，代入 $x=(-1,2)$ 得 $z=1-3-4=-6$，sigmoid 後 $\hat y\approx0.0025$。
 
 <Timestamp at="25:39" />**疊成網路**：同一層的多個神經元看同樣的輸入、各有自己的權重，排成矩陣就能一次算完整層：$H = g(XW + b)$。把上一層的輸出當下一層的輸入一路疊下去，就是**深層網路**；資料由輸入往輸出單向流動的過程，叫**前向傳播（forward propagation）**。
 
-Simplilearn 的入門影片用「辨識圓形、方形、三角形」把這個過程講得很直觀：28×28 的圖片攤平成 784 個輸入，每條連線有一個權重，每個神經元有一個偏置，加總後由啟動函數決定這個神經元要不要把訊號往下一層傳；輸出層機率最高的那一類就是預測。
+Simplilearn 的例子：28×28 的圖片攤平成 784 個輸入，逐層加權、加偏置、過啟動函數，輸出層機率最高的那一類就是預測。
 
 <Cite source="Simplilearn" href="https://www.youtube.com/watch?v=bfmFfD2RIcg" at="1:55">
 “In this manner the data is propagated through the network — this is called forward propagation.”
@@ -114,10 +101,6 @@ logits = model(x)         # 一次前向傳播
 
 **選擇原則**：隱藏層先用 ReLU（Transformer 用 GELU 系列）；輸出層看任務——二元分類用 sigmoid、多類別用 softmax、預測連續值則不加啟動函數。
 
-<Callout type="tip" title="Agent 視角">
-平常不需要自己挑啟動函數，但看模型的技術報告會一直遇到 GELU、SwiGLU 這些名字。真正天天用到的是輸出層的 **softmax**：LLM 每一步都對整個詞彙表做 softmax，再從機率分布抽出下一個 token。
-</Callout>
-
 ## 損失函數：把「錯多少」變成一個數字
 
 <Timestamp at="30:55" />課堂例子：根據「上課次數」和「專題時數」預測會不會通過。隨機初始化的網路對輸入 $(4,5)$ 預測通過機率 0.1，實際上這位學生通過了。要讓網路學習，得先把這個落差量化成一個數字——**損失（loss）**；對整個資料集取平均，就是要最小化的目標 $J(W)$。
@@ -130,11 +113,7 @@ logits = model(x)         # 一次前向傳播
 | 二元分類（會不會通過） | sigmoid | 二元交叉熵（binary cross-entropy） |
 | 多類別分類（貓、狗、鳥） | softmax | 交叉熵（cross-entropy） |
 
-李宏毅老師的〈分類〉短版把多類別分類的三個關鍵講得很清楚：
-
-1. **類別用 one-hot 向量表示**。如果把類別直接編號成 1、2、3，等於暗示「1 和 2 比較像、1 和 3 比較不像」；one-hot 讓每兩個類別的距離都一樣。（<a href="https://www.youtube.com/watch?v=O2VkP8dJ5FE&t=206s">▶ 3:26</a>）
-2. **輸出先過 softmax**。網路輸出的原始分數叫 **logits**，可以是任何實數；softmax 取指數再正規化，變成 0–1 之間、總和為 1 的機率，而且會拉大大小值的差距。兩類別時，softmax 和 sigmoid 是等價的。（<a href="https://www.youtube.com/watch?v=O2VkP8dJ5FE&t=486s">▶ 8:06</a>）
-3. **用交叉熵，不用 MSE**。最小化交叉熵等同於最大化 likelihood；更實際的理由是優化比較容易（下面的 demo）。
+多類別分類的做法（李宏毅〈分類〉短版）：答案用 **one-hot** 表示，讓每兩類距離相同（<a href="https://www.youtube.com/watch?v=O2VkP8dJ5FE&t=206s">▶ 3:26</a>）；網路輸出的原始分數 **logits** 過 **softmax** 變成機率（<a href="https://www.youtube.com/watch?v=O2VkP8dJ5FE&t=486s">▶ 8:06</a>）；再用**交叉熵**衡量。
 
 $$
 p_i=\frac{e^{z_i/T}}{\sum_j e^{z_j/T}},\qquad
@@ -145,22 +124,14 @@ $$
 
 <SoftmaxPlayground />
 
-**為什麼分類要用交叉熵**：離正確答案很遠時，MSE 的地形幾乎是平的，梯度趨近 0，梯度下降走不動；交叉熵在同樣的地方仍有明顯的斜率。
-
-<LossSurfaceCompare />
+**為什麼不用 MSE**：預測離答案很遠時，MSE 的地形幾乎是平的、梯度趨近 0，訓練走不動；交叉熵在同樣的地方仍有明顯斜率。
 
 <Cite source="李宏毅 機器學習 2021・分類（短版）" href="https://www.youtube.com/watch?v=O2VkP8dJ5FE" at="19:16">
 改 Loss function，居然可以改變 optimization 的難度。
 </Cite>
 
 <Callout type="warn" title="PyTorch 的陷阱">
-`nn.CrossEntropyLoss` 已經內建 softmax（嚴格說是 log-softmax），輸入要給 **logits**。如果自己在網路最後再加一層 softmax，等於做兩次，訓練會變慢甚至卡住。（<a href="https://www.youtube.com/watch?v=O2VkP8dJ5FE&t=850s">▶ 14:10</a>）
-</Callout>
-
-<Callout type="tip" title="Agent 視角">
-- **LLM 就是在詞彙表上做多類別分類**：預訓練的目標正是下一個 token 的交叉熵；常見指標 perplexity $=e^{\text{CE}}$。
-- **Temperature** 就是上面公式裡的 $T$：$T\to0$ 幾乎總是選機率最高的 token（穩定、可重現，適合抽取資料、呼叫工具），$T$ 調大則分布變平、輸出更多樣。
-- **logprobs** 是 softmax 機率取對數。Agent 可以用它當信心分數：分類結果的機率太低就改走人工確認或換更強的模型。
+`nn.CrossEntropyLoss` 內建 softmax，輸入要給 **logits**，模型最後不要再加 softmax。（<a href="https://www.youtube.com/watch?v=O2VkP8dJ5FE&t=850s">▶ 14:10</a>）
 </Callout>
 
 ## 梯度下降：沿著坡往下走
@@ -223,49 +194,31 @@ $$
 
 ## 訓練技巧
 
-<Timestamp at="42:13" />真實網路的損失地形高度非凸，以下技巧解決的是「走得到、走得快、學到的能用在新資料上」三件事。
+<Timestamp at="42:13" />真實的損失地形高度非凸，技巧分兩類：
 
-**1. 學習率與自適應最佳化器**（<Timestamp at="43:12" />）
-學習率太小，走很久或卡在淺谷；太大，越過谷底甚至發散。與其手動試，不如用會自動調整步伐的最佳化器：Momentum 累積過去的方向，Adam 再依每個參數梯度的大小縮放步伐。**實務上幾乎都從 Adam（或 AdamW）開始**，很少用純 SGD。
+**走得到、走得快**（<Timestamp at="43:12" /> <Timestamp at="46:02" />）
+學習率太小會卡在淺谷、太大會發散，所以實務上直接用會自動調步伐的 **Adam / AdamW**。每一步用一個 **mini-batch**（常見 32）估計梯度：比全部資料快，比單筆穩，還能吃滿 GPU。
 
-**2. Mini-batch**（<Timestamp at="46:02" />）
-每一步用多少資料估計梯度，是準確度和速度的取捨：
-
-| 每步用的資料 | 梯度品質 | 速度 |
-| --- | --- | --- |
-| 全部資料 | 精確 | 每步太慢，大資料集不可行 |
-| 1 筆（SGD） | 雜訊很大 | 快 |
-| Mini-batch（常見 32；LLM 可到百萬 token） | 夠準 | 快，且能善用 GPU 平行運算 |
-
-**3. 過擬合：Dropout**（<Timestamp at="48:38" />）
-過擬合是模型把訓練資料的偶然細節也背下來，換到新資料就失準。Dropout 在訓練時隨機關掉一部分神經元，逼網路不能只依賴某條路徑；同一個 mini-batch 用同一組遮罩，下一個 batch 重抽。
-
-<DropoutDemo />
-
-**4. 過擬合：Early stopping**（<Timestamp at="52:45" />）
-訓練時同時看兩份資料的損失。訓練損失持續下降，但驗證損失觸底回升，就是開始過擬合了；選驗證損失最低的那個 checkpoint。這方法不用改模型架構，任何模型都適用。
+**學到的能用在新資料上**（<Timestamp at="48:38" /> <Timestamp at="52:45" />）
+過擬合是把訓練資料的偶然細節也背下來。**Dropout** 訓練時隨機關掉部分神經元；**Early stopping** 則是驗證損失觸底回升時停下、挑那個 checkpoint：
 
 <OverfittingCurves />
 
-資料分工：課堂把監控用的資料叫 testing set，實務上分三份——**training set** 更新權重、**validation set** 挑 checkpoint 和超參數、**test set** 最後評估一次。反覆用同一份資料做選擇，那份資料上的分數就會偏樂觀。
-
-<Callout type="tip" title="Agent 視角">
-- **微調（fine-tuning）就是這一整套訓練迴圈**，只是從預訓練好的權重出發（LoRA 則只訓練一小部分參數）。微調 API 讓你調的旋鈕正是 learning rate、batch size、epochs，回報的是 training / validation loss——validation loss 回升就是過擬合，該提早停。
-- **Agent 的評估一樣要分資料**：拿來反覆修改 prompt、挑工具設定的案例，就是你的 validation set；要另外留一份沒看過的 test set 做最後評估，否則分數會高估。
-</Callout>
+資料分三份：**training** 更新權重、**validation** 挑 checkpoint 與超參數、**test** 最後只評估一次。反覆拿來做選擇的資料，分數一定偏樂觀。
 
 ## 重點整理：Agent Architect 版
 
 | 這一講的概念 | 在 LLM / Agent 工作裡的樣子 |
 | --- | --- |
 | 前向傳播 | 一次推論（inference）；成本與延遲和參數量、輸入長度成正比 |
-| Softmax、logits | 每個 token 的機率分布；`logprobs` 可當信心分數 |
-| 溫度 $T$ | `temperature` 參數：低溫穩定可重現，高溫多樣 |
+| 啟動函數 | 技術報告裡的 GELU、SwiGLU；自己幾乎不用挑 |
+| Softmax、logits | LLM 每一步對整個詞彙表做 softmax 再抽 token；`logprobs` 可當信心分數，太低就轉人工或換強模型 |
+| 溫度 $T$ | `temperature`：抽取資料、呼叫工具用低溫（穩定可重現），發想用高溫 |
 | 交叉熵 | 預訓練與微調的目標；perplexity = $e^{\text{CE}}$ |
-| 梯度下降、反向傳播、Adam | 微調時發生的事；learning rate 是最重要的旋鈕 |
-| Mini-batch | 微調設定的 batch size；也影響 GPU 記憶體用量 |
-| 過擬合、early stopping | 看 validation loss 挑 checkpoint；prompt / Agent 評估也要留獨立測試集 |
-| 裝置端小模型 | 隱私、低延遲、離線步驟的路由選項 |
+| 梯度下降、反向傳播、Adam | 微調（含 LoRA）就是這套迴圈；learning rate、batch size、epochs 是 API 上的旋鈕 |
+| 過擬合、early stopping | 微調時 validation loss 回升就該停 |
+| train / val / test | 反覆調 prompt 用的案例是 validation set；另留沒看過的 test set 做最後評估 |
+| 裝置端小模型、端到端語音 | 隱私、低延遲、離線步驟交給本機模型；語音 Agent 少掉轉文字的延遲 |
 
 ## 自我檢核
 

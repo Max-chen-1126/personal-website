@@ -142,13 +142,10 @@
 |---|---|---|
 | `<TrainingLoop>` | 一輪訓練的資料流（桌面 2×3 迴圈、手機直排） | — |
 | `<PerceptronDiagram>` | 單一神經元示意圖（依投影片重繪，非截圖） | — |
-| `<PerceptronPlayground>` | 調整 w₁、w₂、b 看決策邊界；點平面移動探測點 | ✓ |
 | `<ActivationExplorer>` | Sigmoid／Tanh／ReLU／Leaky ReLU／GELU 的函數與導數，滑桿看 g(z)、g′(z)，附用途與注意事項 | ✓ |
 | `<SoftmaxPlayground>` | 調 logits 與溫度 T，看 softmax 機率、Cross-entropy 與 MSE | ✓ |
-| `<LossSurfaceCompare>` | 同一分類問題下 MSE 與 Cross-entropy 的損失地形，梯度下降對比 | ✓ |
 | `<GradientDescent2D>` | 二維損失曲面（canvas）上的梯度下降：SGD／Momentum／Adam、學習率、batch 大小、點選起點 | ✓ |
 | `<BackpropStepper>` | x → z₁ → a₁ → ŷ → J 的前向與反向傳播，逐步顯示數值與梯度 | ✓ |
-| `<DropoutDemo>` | 每個 mini-batch 隨機關掉隱藏神經元；推論模式全開 | ✓ |
 | `<OverfittingCurves>` | 訓練／驗證損失示意與 early stopping | — |
 
 之後可能加：`<Compare>`（左右對照）、`<Steps>`（編號步驟）、`<Embed>`（點擊才載入的 YouTube / Colab 嵌入）、`<Chart>`（從 `plot.ts` 抽出的通用圖表）。原則是第二篇筆記真的需要時才抽，不預先做。作業頁專用的 `<RepoCard>`、`<CodeRef>` 見 §5「作業頁」。
