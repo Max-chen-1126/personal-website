@@ -77,3 +77,26 @@ test('published notes have no TODO placeholders', () => {
   const bad = notes.filter((n) => !n.data.draft && /\bTODO\b/.test(n.body + (n.data.description ?? ''))).map((n) => n.path);
   report(bad, 'finish the TODOs or keep `draft: true`.');
 });
+
+test('published series notes follow the house outline', () => {
+  // Order matters: summary → why it matters → body → Agent table → self-check → references.
+  const outline = [
+    ['<Callout type="summary" title="一句話總結">', 'a one-line summary callout at the top'],
+    ['<Callout type="tip" title="為什麼 Agent Architect 要懂這些">', 'why an AI Agent Architect needs this lecture'],
+    ['## 重點整理：Agent Architect 版', 'a table mapping each concept to LLM / agent practice (| 這一講的概念 | 在 LLM / Agent 工作裡的樣子 |)'],
+    ['## 自我檢核', 'self-check questions as <Recall q="…"> cards'],
+    ['## 參考資料與引用', 'sources: video, slides, anything cited'],
+  ];
+  const bad = [];
+  for (const n of notes.filter((n) => n.data.series && !n.data.draft)) {
+    let at = -1;
+    for (const [marker, what] of outline) {
+      const i = n.body.indexOf(marker);
+      if (i < 0) bad.push(`${n.path}: missing \`${marker}\` (${what})`);
+      else if (i < at) bad.push(`${n.path}: \`${marker}\` is out of order`);
+      else at = i;
+    }
+    if (!/<Recall\b/.test(n.body)) bad.push(`${n.path}: no <Recall> under 自我檢核`);
+  }
+  report(bad, 'notes are written for an Applied AI Agent Architect; follow the outline above (see the Lecture 2 note for a full example).');
+});
