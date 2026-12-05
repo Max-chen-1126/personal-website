@@ -244,7 +244,7 @@ export const collections = { series, notes };
 | `title` | 站名，直接用網域 `weilingchen.fyi`；頁首以 `~/weilingchen.fyi` 等寬字顯示 |
 | `description` | 預設的 meta description |
 | `author`、`intro`、`bio` | 首頁介紹（`intro` 是大標，`bio` 是副文） |
-| `links` | Quick Links（GitHub、LinkedIn、`mailto:hi@weilingchen.fyi`、RSS） |
+| `links` | Quick Links（GitHub、LinkedIn、`mailto:hi@weilingchen.fyi`）；RSS 是訂閱功能，不放這裡，只放頁尾 |
 | `nav` | 頁首導覽（series、tags） |
 | `repo` | 頁尾 source 連結、之後的「在 GitHub 上建議修改」 |
 
@@ -265,7 +265,7 @@ weilingchen.fyi                               series  tags  ⌘K  ◐
 [avatar]  <intro>
           <bio>
 
-[github]  [linkedin]  [email]  [rss]                ← 等寬字、小字
+[github]  [linkedin]  [email]                       ← 等寬字、小字
 
 ## 進行中
 MIT 6.S191 Intro to Deep Learning      ███████░░░  7/10
@@ -316,7 +316,8 @@ System Design Interview Vol.1          ██░░░░░░░░  2/12
 ### Phase 3 — 搜尋、SEO、上線準備
 
 - [ ] Pagefind + `Cmd/Ctrl + K` dialog（確認中文搜尋可用）
-- [ ] RSS（全文）、sitemap、`<SEO>`（canonical、OG、共用 OG 圖）
+- [ ] RSS（全文）：產生 `/rss.xml`、`<head>` 加 `<link rel="alternate" type="application/rss+xml">`、頁尾加回 rss 連結
+- [ ] sitemap、`<SEO>`（canonical、OG、共用 OG 圖）
 - [ ] 標籤頁、404 頁
 - [ ] giscus 留言 + 「在 GitHub 上建議修改」連結（§7.1）
 - [ ] GitHub Actions：`astro check` + build

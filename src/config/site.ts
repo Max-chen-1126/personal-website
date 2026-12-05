@@ -13,7 +13,6 @@ export const SITE = {
     { label: 'GitHub', href: 'https://github.com/Max-chen-1126' },
     { label: 'LinkedIn', href: 'https://www.linkedin.com/in/maxchen1126/' },
     { label: 'Email', href: 'mailto:hi@weilingchen.fyi' },
-    { label: 'RSS', href: '/rss.xml' },
   ] satisfies SiteLink[],
   nav: [
     { label: 'series', href: '/series/' },

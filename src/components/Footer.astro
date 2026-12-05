@@ -10,7 +10,7 @@ const year = new Date().getFullYear();
   >
     <p>© {year} {SITE.author} · 筆記內容採 CC BY-NC 4.0</p>
     <p class="flex gap-4">
-      <a href="/rss.xml" class="transition-colors hover:text-accent">rss</a>
+      {/* Phase 3：/rss.xml 產生後在這裡加回 rss 連結 */}
       <a href={SITE.repo} class="transition-colors hover:text-accent" rel="noopener">source</a>
     </p>
   </div>
