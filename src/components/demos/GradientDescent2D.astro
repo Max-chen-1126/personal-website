@@ -1,0 +1,395 @@
+---
+import DemoFrame from '../mdx/DemoFrame.astro';
+
+const optimizers = [
+  { id: 'sgd', label: 'SGD' },
+  { id: 'momentum', label: 'Momentum' },
+  { id: 'adam', label: 'Adam' },
+];
+const lrs = [
+  { lr: 0.01, label: 'η 小' },
+  { lr: 0.05, label: 'η 中' },
+  { lr: 0.25, label: 'η 大' },
+];
+const batches = [
+  { b: 0, label: '全部資料' },
+  { b: 32, label: 'B = 32' },
+  { b: 1, label: 'B = 1' },
+];
+---
+
+<DemoFrame
+  title="demo · 梯度下降在二維損失曲面上的過程"
+  caption="綠色越濃代表損失越低：右下是最深的谷，左上是較淺的谷，中間是山丘。點圖上任一處設定起點。箭頭是當下的 −∇J，也就是這一步要走的方向。換最佳化器、學習率或 batch 大小，比較路徑和下方的損失曲線。"
+  interactive
+>
+  <div data-gd2>
+    <div class="flex flex-wrap gap-x-5 gap-y-2">
+      <div class="flex flex-wrap gap-1.5" role="group" aria-label="最佳化器">
+        {
+          optimizers.map((o, i) => (
+            <button type="button" class="demo-btn" data-opt={o.id} aria-pressed={i === 0 ? 'true' : 'false'}>
+              {o.label}
+            </button>
+          ))
+        }
+      </div>
+      <div class="flex flex-wrap gap-1.5" role="group" aria-label="學習率">
+        {
+          lrs.map((o, i) => (
+            <button type="button" class="demo-btn" data-lr={o.lr} aria-pressed={i === 1 ? 'true' : 'false'}>
+              {o.label}
+            </button>
+          ))
+        }
+      </div>
+      <div class="flex flex-wrap gap-1.5" role="group" aria-label="批次大小">
+        {
+          batches.map((o, i) => (
+            <button type="button" class="demo-btn" data-batch={o.b} aria-pressed={i === 0 ? 'true' : 'false'}>
+              {o.label}
+            </button>
+          ))
+        }
+      </div>
+    </div>
+
+    <div class="gd2-stage mt-3">
+      <canvas data-role="map" aria-label="損失曲面等高線圖；點擊設定起點" role="img"></canvas>
+    </div>
+    <canvas data-role="curve" class="gd2-curve mt-2" aria-label="每一步的損失" role="img"></canvas>
+
+    <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex gap-2">
+        <button type="button" class="demo-btn" data-role="play">▶ 播放</button>
+        <button type="button" class="demo-btn" data-role="step">下一步</button>
+        <button type="button" class="demo-btn" data-role="reset">重設</button>
+      </div>
+      <div class="demo-readout">
+        t = <b data-role="t"></b> · J = <b data-role="j"></b> · ‖∇J‖ = <b data-role="g"></b>
+      </div>
+    </div>
+  </div>
+</DemoFrame>
+
+<style>
+  .gd2-stage {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    border-radius: 0.375rem;
+    overflow: hidden;
+    cursor: crosshair;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .gd2-curve {
+    height: 64px;
+  }
+</style>
+
+<script>
+  // Loss surface: deep valley (bottom right), shallow valley (top left), hill in between.
+  const bump = (a: number, b: number, ca: number, cb: number, s: number) =>
+    Math.exp(-((a - ca) ** 2 + (b - cb) ** 2) / s);
+  const J = (a: number, b: number) =>
+    0.12 * (a * a + b * b) -
+    2.2 * bump(a, b, 0.9, -0.6, 0.45) -
+    1.3 * bump(a, b, -1.1, 0.8, 0.3) +
+    1.6 * bump(a, b, -0.1, 0.2, 0.35);
+  const grad = (a: number, b: number): [number, number] => {
+    const h = 1e-4;
+    return [(J(a + h, b) - J(a - h, b)) / (2 * h), (J(a, b + h) - J(a, b - h)) / (2 * h)];
+  };
+
+  const X = [-2.4, 2.4];
+  const Y = [-1.5, 1.5];
+  const MAX_STEPS = 160;
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Range of J over the view, for coloring.
+  let jMin = Infinity;
+  let jMax = -Infinity;
+  for (let i = 0; i <= 120; i++)
+    for (let k = 0; k <= 80; k++) {
+      const v = J(X[0] + ((X[1] - X[0]) * i) / 120, Y[0] + ((Y[1] - Y[0]) * k) / 80);
+      jMin = Math.min(jMin, v);
+      jMax = Math.max(jMax, v);
+    }
+
+  const hex = (s: string) => {
+    const m = s.trim().replace('#', '');
+    return [0, 2, 4].map((i) => parseInt(m.slice(i, i + 2), 16));
+  };
+
+  // Small seeded RNG so a given setting always draws the same noisy path.
+  function rng(seed: number) {
+    return () => {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    };
+  }
+  const gauss = (r: () => number) => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(2 * Math.PI * r());
+
+  document.querySelectorAll<HTMLElement>('[data-gd2]').forEach((root) => {
+    const $ = (k: string) => root.querySelector<HTMLElement>(`[data-role="${k}"]`)!;
+    const map = $('map') as HTMLCanvasElement;
+    const curve = $('curve') as HTMLCanvasElement;
+    const ctx = map.getContext('2d')!;
+    const cctx = curve.getContext('2d')!;
+    let bg: ImageData | null = null;
+    let colors = { fg: '#000', muted: '#888', warn: '#b45309', accent: '#0f766e' };
+
+    let opt = 'sgd';
+    let lr = 0.05;
+    let batch = 0;
+    let start: [number, number] = [-0.25, 0.35];
+    let path: [number, number][] = [];
+    let state = { v: [0, 0], m: [0, 0], s: [0, 0] };
+    let r = rng(7);
+    let timer: number | undefined;
+
+    const W = () => map.width;
+    const H = () => map.height;
+    const toPx = (a: number, b: number): [number, number] => [
+      ((a - X[0]) / (X[1] - X[0])) * W(),
+      ((Y[1] - b) / (Y[1] - Y[0])) * H(),
+    ];
+
+    function paintBackground() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = map.getBoundingClientRect();
+      map.width = Math.round(rect.width * dpr);
+      map.height = Math.round(rect.height * dpr);
+      curve.width = Math.round(curve.getBoundingClientRect().width * dpr);
+      curve.height = Math.round(64 * dpr);
+      const cs = getComputedStyle(root);
+      colors = {
+        fg: cs.getPropertyValue('--fg'),
+        muted: cs.getPropertyValue('--fg-muted'),
+        warn: cs.getPropertyValue('--warn'),
+        accent: cs.getPropertyValue('--accent'),
+      };
+      const lo = hex(colors.accent);
+      const hi = hex(cs.getPropertyValue('--bg-subtle'));
+      const img = ctx.createImageData(W(), H());
+      const step = 2; // compute every other pixel, fill 2×2 blocks
+      const BANDS = 12;
+      for (let y = 0; y < H(); y += step)
+        for (let x = 0; x < W(); x += step) {
+          const a = X[0] + (x / W()) * (X[1] - X[0]);
+          const b = Y[1] - (y / H()) * (Y[1] - Y[0]);
+          const t = (J(a, b) - jMin) / (jMax - jMin);
+          const band = Math.min(BANDS - 1, Math.floor(t * BANDS)) / (BANDS - 1);
+          const mix = 0.08 + 0.92 * band; // 0 = accent, 1 = subtle background
+          const c = lo.map((v, i) => Math.round(v * (1 - mix) + hi[i] * mix));
+          for (let dy = 0; dy < step && y + dy < H(); dy++)
+            for (let dx = 0; dx < step && x + dx < W(); dx++) {
+              const o = ((y + dy) * W() + (x + dx)) * 4;
+              img.data[o] = c[0];
+              img.data[o + 1] = c[1];
+              img.data[o + 2] = c[2];
+              img.data[o + 3] = 255;
+            }
+        }
+      bg = img;
+    }
+
+    function draw() {
+      if (!bg) return;
+      const dpr = W() / map.getBoundingClientRect().width;
+      ctx.putImageData(bg, 0, 0);
+      // path
+      ctx.lineWidth = 1.5 * dpr;
+      ctx.strokeStyle = colors.warn;
+      ctx.fillStyle = colors.warn;
+      ctx.beginPath();
+      path.forEach(([a, b], i) => {
+        const [x, y] = toPx(a, b);
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      });
+      ctx.stroke();
+      path.forEach(([a, b], i) => {
+        if (i === path.length - 1) return;
+        const [x, y] = toPx(a, b);
+        ctx.beginPath();
+        ctx.arc(x, y, 2.2 * dpr, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      // current point + −∇J arrow
+      const [a, b] = path[path.length - 1];
+      const [x, y] = toPx(a, b);
+      const [ga, gb] = grad(a, b);
+      const norm = Math.hypot(ga, gb);
+      if (norm > 1e-3) {
+        const len = Math.min(70, 18 + norm * 25) * dpr;
+        const ux = -ga / norm;
+        const uy = gb / norm; // screen y is flipped
+        const ex = x + ux * len;
+        const ey = y + uy * len;
+        ctx.strokeStyle = colors.fg;
+        ctx.fillStyle = colors.fg;
+        ctx.lineWidth = 1.6 * dpr;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+        const ah = 7 * dpr;
+        const ang = Math.atan2(uy, ux);
+        ctx.beginPath();
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(ex - ah * Math.cos(ang - 0.45), ey - ah * Math.sin(ang - 0.45));
+        ctx.lineTo(ex - ah * Math.cos(ang + 0.45), ey - ah * Math.sin(ang + 0.45));
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(x, y, 6 * dpr, 0, Math.PI * 2);
+      ctx.fillStyle = colors.warn;
+      ctx.fill();
+      ctx.lineWidth = 2 * dpr;
+      ctx.strokeStyle = colors.fg;
+      ctx.stroke();
+      // axis labels
+      ctx.fillStyle = colors.fg;
+      ctx.font = `${11 * dpr}px ui-monospace, monospace`;
+      ctx.fillText('w₀ →', W() - 44 * dpr, H() - 8 * dpr);
+      ctx.fillText('↑ w₁', 8 * dpr, 16 * dpr);
+
+      drawCurve(dpr);
+      $('t').textContent = String(path.length - 1);
+      $('j').textContent = J(a, b).toFixed(3);
+      $('g').textContent = norm.toFixed(3);
+    }
+
+    function drawCurve(dpr: number) {
+      const w = curve.width;
+      const h = curve.height;
+      cctx.clearRect(0, 0, w, h);
+      cctx.strokeStyle = colors.muted;
+      cctx.globalAlpha = 0.35;
+      cctx.lineWidth = 1;
+      cctx.beginPath();
+      cctx.moveTo(0, h - 0.5);
+      cctx.lineTo(w, h - 0.5);
+      cctx.stroke();
+      cctx.globalAlpha = 1;
+      cctx.fillStyle = colors.muted;
+      cctx.font = `${10 * dpr}px ui-monospace, monospace`;
+      cctx.fillText('J(t)', 4 * dpr, 11 * dpr);
+      if (path.length < 2) return;
+      const pad = 4 * dpr;
+      cctx.strokeStyle = colors.warn;
+      cctx.lineWidth = 1.6 * dpr;
+      cctx.beginPath();
+      path.forEach(([a, b], i) => {
+        const x = pad + (i / MAX_STEPS) * (w - 2 * pad);
+        const y = pad + (1 - (J(a, b) - jMin) / (jMax - jMin)) * (h - 2 * pad);
+        i ? cctx.lineTo(x, y) : cctx.moveTo(x, y);
+      });
+      cctx.stroke();
+    }
+
+    function step(): boolean {
+      if (path.length > MAX_STEPS) return false;
+      const [a, b] = path[path.length - 1];
+      let g = grad(a, b);
+      if (batch > 0) {
+        const sd = 2.2 / Math.sqrt(batch); // mini-batch gradients are noisy estimates
+        g = [g[0] + sd * gauss(r), g[1] + sd * gauss(r)];
+      }
+      let d: [number, number];
+      if (opt === 'momentum') {
+        state.v = state.v.map((v, i) => 0.9 * v + g[i]);
+        d = [lr * state.v[0], lr * state.v[1]];
+      } else if (opt === 'adam') {
+        const t = path.length;
+        state.m = state.m.map((m, i) => 0.9 * m + 0.1 * g[i]);
+        state.s = state.s.map((s, i) => 0.999 * s + 0.001 * g[i] ** 2);
+        d = [0, 1].map((i) => {
+          const mh = state.m[i] / (1 - 0.9 ** t);
+          const sh = state.s[i] / (1 - 0.999 ** t);
+          return (lr * mh) / (Math.sqrt(sh) + 1e-8);
+        }) as [number, number];
+      } else {
+        d = [lr * g[0], lr * g[1]];
+      }
+      const next: [number, number] = [a - d[0], b - d[1]];
+      if (Math.abs(next[0]) > 4 || Math.abs(next[1]) > 3) return false;
+      path.push(next);
+      draw();
+      return Math.hypot(d[0], d[1]) > 1e-4 || batch > 0;
+    }
+
+    const stop = () => {
+      if (timer) clearInterval(timer);
+      timer = undefined;
+      $('play').textContent = '▶ 播放';
+    };
+
+    function reset() {
+      stop();
+      path = [start];
+      state = { v: [0, 0], m: [0, 0], s: [0, 0] };
+      r = rng(7);
+      draw();
+    }
+
+    function play() {
+      if (timer) return stop();
+      if (path.length > MAX_STEPS) reset();
+      if (reduceMotion) {
+        while (step());
+        return;
+      }
+      $('play').textContent = '❚❚ 暫停';
+      timer = window.setInterval(() => {
+        if (!step()) stop();
+      }, 70);
+    }
+
+    const group = (attr: string, set: (v: string) => void) => {
+      const bs = [...root.querySelectorAll<HTMLButtonElement>(`[data-${attr}]`)];
+      bs.forEach((b) =>
+        b.addEventListener('click', () => {
+          bs.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+          set(b.getAttribute(`data-${attr}`)!);
+          reset();
+        }),
+      );
+    };
+    group('opt', (v) => (opt = v));
+    group('lr', (v) => (lr = +v));
+    group('batch', (v) => (batch = +v));
+
+    map.addEventListener('click', (e) => {
+      const rect = map.getBoundingClientRect();
+      start = [
+        X[0] + ((e.clientX - rect.left) / rect.width) * (X[1] - X[0]),
+        Y[1] - ((e.clientY - rect.top) / rect.height) * (Y[1] - Y[0]),
+      ];
+      reset();
+    });
+    $('play').addEventListener('click', play);
+    $('step').addEventListener('click', () => {
+      stop();
+      if (path.length > MAX_STEPS) reset();
+      step();
+    });
+    $('reset').addEventListener('click', reset);
+
+    const repaint = () => {
+      paintBackground();
+      draw();
+    };
+    new ResizeObserver(repaint).observe(map);
+    new MutationObserver(repaint).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+    path = [start];
+    repaint();
+  });
+</script>

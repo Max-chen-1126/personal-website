@@ -1,6 +1,6 @@
 ---
 title: Foundations of Deep Learning
-description: 從單一神經元、損失與反向傳播，推導一輪模型訓練，並用驗證曲線挑選模型。
+description: 從單一神經元到一輪完整訓練：前向傳播、啟動函數、損失函數、梯度下降、反向傳播與常用訓練技巧，並對照它們在 LLM 與 Agent 開發裡出現的位置。
 date: 2026-11-27
 updated: 2026-12-05
 series: mit-6s191
@@ -13,129 +13,259 @@ slides: https://introtodeeplearning.com/slides/6S191_MIT_DeepLearning_L1.pdf
 import Callout from '../../../components/mdx/Callout.astro';
 import Recall from '../../../components/mdx/Recall.astro';
 import Timestamp from '../../../components/mdx/Timestamp.astro';
+import Cite from '../../../components/mdx/Cite.astro';
 import TrainingLoop from '../../../components/demos/TrainingLoop.astro';
 import PerceptronDiagram from '../../../components/demos/PerceptronDiagram.astro';
 import PerceptronPlayground from '../../../components/demos/PerceptronPlayground.astro';
-import ActivationPlots from '../../../components/demos/ActivationPlots.astro';
-import CrossEntropyPlot from '../../../components/demos/CrossEntropyPlot.astro';
-import GradientDescent from '../../../components/demos/GradientDescent.astro';
+import ActivationExplorer from '../../../components/demos/ActivationExplorer.astro';
+import SoftmaxPlayground from '../../../components/demos/SoftmaxPlayground.astro';
+import LossSurfaceCompare from '../../../components/demos/LossSurfaceCompare.astro';
+import GradientDescent2D from '../../../components/demos/GradientDescent2D.astro';
+import BackpropStepper from '../../../components/demos/BackpropStepper.astro';
+import DropoutDemo from '../../../components/demos/DropoutDemo.astro';
 import OverfittingCurves from '../../../components/demos/OverfittingCurves.astro';
 
 <Callout type="summary" title="一句話總結">
-神經網路把輸入變成預測，損失函數衡量預測誤差，鏈鎖律指出各參數的影響，最佳化器據此調整權重。驗證資料則回答另一個問題：模型學到的關係能否用在新樣本上？
+神經網路把輸入一層層轉成預測（前向傳播），損失函數衡量錯了多少，反向傳播用鏈鎖律算出每個權重該負多少責任，梯度下降據此更新權重；重複這個循環，並用驗證資料確認學到的東西能用在新資料上。
 </Callout>
 
 <TrainingLoop />
 
-## 課程導言
+<Callout type="tip" title="為什麼 Agent Architect 要懂這些">
+Agent 開發多半是呼叫現成模型，不會從零訓練。但 LLM 本質上就是一個「預測下一個 token 的分類器」：temperature、logprobs、微調時的 learning rate 與 eval loss、為什麼要留一份沒用來調整的測試集，背後都是這一講的概念。各節末尾的「Agent 視角」標出它們在實務裡出現的位置。
+</Callout>
 
-<Timestamp at="0:05" />用影像與影片生成的進展，看見模型處理的輸出如何從空間延伸至時間。
+## 課程導言（0:00–12:37）
 
-## 手機上的深度學習
+<Timestamp at="0:05" />十年間的進展：2015 年的人臉生成還很模糊，2018 年品質大躍進，2020 年已能生成影片；2022 年 ChatGPT、2023 年 GPT-4 把能力帶進自然語言。
 
-<Timestamp at="2:20" />飛航模式下的手機能回答模 7 算術問題，也能接收語音並直接產生音訊 token。後者保留了轉成文字時容易丟失的語調線索，也省去雲端往返。這是裝置端推論的示範，訓練所需資源是另一個問題。
+- <Timestamp at="2:59" />**大模型與小模型兩條路**：GPT-4 這類模型背後是數億美元的 GPU 資料中心；另一方面，小模型開始直接跑在手機上。
+- <Timestamp at="4:08" />**現場示範**：飛航模式的手機上，語言模型解出模 7 的方程式；端到端語音模型直接「音訊進、音訊出」，不經過文字轉換，所以延遲低、保留語氣。講者提到這是 Liquid AI 一週前發布、約 20 億參數的開源模型，並稱它在各項基準上超過原版 GPT-4。
+- <Timestamp at="9:39" />**課程形式**：技術講課 + 每天一個軟體實驗（Lab 1 音樂生成、Lab 2 人臉偵測、Lab 3 微調並評估 LLM），TensorFlow 與 PyTorch 兩種版本；最後一天是 3–5 分鐘的專題提案競賽。
 
-## 課程安排與資源
+<Callout type="tip" title="Agent 視角">
+裝置端小模型讓 Agent 架構多了一個選項：隱私敏感、需要低延遲或離線的步驟交給本機模型，困難的推理再送雲端大模型。語音 Agent 若用端到端音訊模型，能少掉「語音轉文字 → LLM → 文字轉語音」兩段轉換的延遲與語氣損失。
+</Callout>
 
-<Timestamp at="8:13" />講授建立模型的原理，軟體實驗把模型寫成程式並評估結果，期末以專題提案整合所學。完整順序見[系列總覽](/series/mit-6s191/)。
+## AI、ML、DL 與「為什麼是現在」
 
-## 從 AI 到表徵學習
+<Timestamp at="12:37" />三者是包含關係：
 
-<Timestamp at="12:37" />人工智慧（Artificial Intelligence，AI）涵蓋讓機器根據資訊做決策的方法。機器學習（Machine Learning，ML）從資料估計規則。深度學習（Deep Learning，DL）透過多層轉換共同學習表徵與任務。以臉部辨識為例，線條可組成角、局部輪廓，再組成人臉特徵。大量資料、平行運算硬體及軟體框架讓早期構想得以擴展。
+| 名詞 | 定義（依課堂） |
+| --- | --- |
+| 人工智慧（AI） | 讓機器處理資訊、據此做出決策 |
+| 機器學習（ML） | AI 的子集：不寫死規則，而是從資料學出來 |
+| 深度學習（DL） | ML 的子集：用多層神經網路，直接從原始資料學 |
 
-## 感知器與決策邊界
+- **深度學習的關鍵**：傳統 ML 要靠人設計特徵；深度學習從資料自己學出**階層式特徵**。以人臉為例，先學線條與邊緣，組成角與曲線，再組成眼睛、鼻子，最後是整張臉。
+- <Timestamp at="14:23" />**為什麼是現在**：核心演算法 1950–70 年代就有了，現在爆發是因為三件事同時到位：**大量資料**、**GPU 等平行運算硬體**、**TensorFlow / PyTorch 這類軟體框架**。
 
-<Timestamp at="15:44" />以下沿用課堂對 perceptron 的用法，以一個帶 activation 的神經元開始。
+## 前向傳播：從一個神經元到深層網路
+
+<Timestamp at="15:44" />單一神經元（perceptron）做三件事：輸入和權重做內積、加上偏置、通過非線性的啟動函數。
+
+<Cite source="MIT 6.S191 L1" href="https://www.youtube.com/watch?v=II4giR4vOOo" at="24:46">
+“Dot product, add a bias, and apply a nonlinearity.”
+</Cite>
 
 <PerceptronDiagram />
 
-單一輸入向量 $x$ 經過加權和、偏置與啟動函數（activation function）：
-
 $$
-z=w^\top x+b,\qquad \hat y=g(z).
+z = w^\top x + b,\qquad \hat y = g(z)
 $$
 
-$w_i$ 決定第 $i$ 個特徵對分數的影響，$b$ 移動分界。課堂例中 $z=1+3x_1-2x_2$。代入 $(-1,2)$ 得 $z=-6$，經 sigmoid 得 $1/(1+e^6)\approx0.0025$。若用 $0.5$ 分類，分界恰是 $1+3x_1-2x_2=0$。**單一 sigmoid 神經元的輸出可以是非線性的，這條決策邊界仍是直線。**
+課堂例子：$w=(3,-2)$、$b=1$，代入 $x=(-1,2)$ 得 $z=1-3-4=-6$，sigmoid 後 $\hat y\approx0.0025$。$z=0$ 的地方就是決策邊界，下面可以自己調整權重看邊界怎麼動：
 
 <PerceptronPlayground />
 
-| 啟動函數 | 輸出與用途 |
-| --- | --- |
-| Sigmoid，$1/(1+e^{-z})$ | 映到 $(0,1)$，適合作為二元分類輸出。 |
-| Tanh，$\tanh(z)$ | 映到 $(-1,1)$，保留正負號。 |
-| ReLU（Rectified Linear Unit），$\max(0,z)$ | 把負值截成零，正值保留。多個單元可在輸入空間的不同位置轉折。 |
+<Timestamp at="25:39" />**疊成網路**：同一層的多個神經元看同樣的輸入、各有自己的權重，排成矩陣就能一次算完整層：$H = g(XW + b)$。把上一層的輸出當下一層的輸入一路疊下去，就是**深層網路**；資料由輸入往輸出單向流動的過程，叫**前向傳播（forward propagation）**。
 
-<ActivationPlots />
+Simplilearn 的入門影片用「辨識圓形、方形、三角形」把這個過程講得很直觀：28×28 的圖片攤平成 784 個輸入，每條連線有一個權重，每個神經元有一個偏置，加總後由啟動函數決定這個神經元要不要把訊號往下一層傳；輸出層機率最高的那一類就是預測。
 
-若省去層間非線性，$W_2(W_1x+b_1)+b_2=(W_2W_1)x+(W_2b_1+b_2)$，仍是一個仿射轉換。加入非線性後，隱藏層才能組合出彎折的分界，處理無法用一條直線分開的樣本。
+<Cite source="Simplilearn" href="https://www.youtube.com/watch?v=bfmFfD2RIcg" at="1:55">
+“In this manner the data is propagated through the network — this is called forward propagation.”
+</Cite>
 
-## 從一層到深層網路
+```python title="forward.py"
+import torch.nn as nn
 
-<Timestamp at="27:37" />每個輸出單元都有自己的一組權重。將它們排成矩陣，就可以同時計算整層。
+model = nn.Sequential(
+    nn.Linear(784, 128),  # 輸入 → 隱藏層：XW + b
+    nn.ReLU(),            # 啟動函數
+    nn.Linear(128, 3),    # 隱藏層 → 輸出：3 個類別的分數（logits）
+)
+logits = model(x)         # 一次前向傳播
+```
 
-採用「每列一筆樣本」的記法，$X$ 形狀為 $B\times d$，$W$ 為 $d\times h$，偏置 $b$ 有 $h$ 個值。$H=g(XW+b)$ 的形狀為 $B\times h$。每一列都加上同一個偏置向量；該層共有 $dh+h$ 個參數，與批次大小 $B$ 無關。
+## 啟動函數：常見選項與差異
 
-全連接層（fully connected layer）讓每個輸出讀取上一層的所有值。將隱藏表徵 $H$ 當成下一層的輸入，就得到前饋網路。PyTorch 的 `Linear` 封裝仿射轉換，啟動函數可另外接上；Keras 的 `Dense` 可透過參數指定 activation。
+<Timestamp at="18:22" />**為什麼一定要非線性**：沒有啟動函數的話，疊再多層都能合併成一個線性轉換，$W_2(W_1x+b_1)+b_2=(W_2W_1)x+(\dots)$，只能畫直線分界。加入非線性，網路才能畫出彎曲的分界。
 
-## 損失把預測誤差變成學習目標
+<ActivationExplorer />
 
-<Timestamp at="30:55" />歷屆學生各有兩個特徵：上課次數、投入專題的小時數。標記是最後是否通過。課堂舉例，輸入 $(4,5)$，模型估計通過機率 $p=0.1$，實際標記卻是 $y=1$。要調整模型，先量化這次預測錯了多少。
+| 函數 | 輸出範圍 | 主要用途 | 一句話差異 |
+| --- | --- | --- | --- |
+| Sigmoid | $(0,1)$ | 二元分類輸出、閘門 | 輸出可當機率；兩端飽和，斜率最大 0.25 |
+| Tanh | $(-1,1)$ | RNN 隱藏狀態 | 零中心版 sigmoid，仍會飽和 |
+| ReLU | $[0,\infty)$ | 隱藏層預設 | 便宜、正區不衰減；負區梯度為 0 |
+| Leaky ReLU | $(-\infty,\infty)$ | ReLU 的替代 | 負區留小斜率，避免神經元「死掉」 |
+| GELU / SwiGLU | 近似 ReLU | Transformer、LLM | 平滑版 ReLU，大模型的主流 |
+| Softmax | 各項 $(0,1)$、總和 1 | 多類別輸出 | 一次看全部輸出，轉成機率分布（見下一節） |
 
-二元交叉熵（binary cross-entropy）為
+**選擇原則**：隱藏層先用 ReLU（Transformer 用 GELU 系列）；輸出層看任務——二元分類用 sigmoid、多類別用 softmax、預測連續值則不加啟動函數。
+
+<Callout type="tip" title="Agent 視角">
+平常不需要自己挑啟動函數，但看模型的技術報告會一直遇到 GELU、SwiGLU 這些名字。真正天天用到的是輸出層的 **softmax**：LLM 每一步都對整個詞彙表做 softmax，再從機率分布抽出下一個 token。
+</Callout>
+
+## 損失函數：把「錯多少」變成一個數字
+
+<Timestamp at="30:55" />課堂例子：根據「上課次數」和「專題時數」預測會不會通過。隨機初始化的網路對輸入 $(4,5)$ 預測通過機率 0.1，實際上這位學生通過了。要讓網路學習，得先把這個落差量化成一個數字——**損失（loss）**；對整個資料集取平均，就是要最小化的目標 $J(W)$。
+
+依任務選損失（<Timestamp at="34:30" />）：
+
+| 任務 | 輸出層 | 損失函數 |
+| --- | --- | --- |
+| 迴歸（溫度、分數） | 不加啟動函數 | 均方誤差（MSE）、L1 |
+| 二元分類（會不會通過） | sigmoid | 二元交叉熵（binary cross-entropy） |
+| 多類別分類（貓、狗、鳥） | softmax | 交叉熵（cross-entropy） |
+
+李宏毅老師的〈分類〉短版把多類別分類的三個關鍵講得很清楚：
+
+1. **類別用 one-hot 向量表示**。如果把類別直接編號成 1、2、3，等於暗示「1 和 2 比較像、1 和 3 比較不像」；one-hot 讓每兩個類別的距離都一樣。（<a href="https://www.youtube.com/watch?v=O2VkP8dJ5FE&t=206s">▶ 3:26</a>）
+2. **輸出先過 softmax**。網路輸出的原始分數叫 **logits**，可以是任何實數；softmax 取指數再正規化，變成 0–1 之間、總和為 1 的機率，而且會拉大大小值的差距。兩類別時，softmax 和 sigmoid 是等價的。（<a href="https://www.youtube.com/watch?v=O2VkP8dJ5FE&t=486s">▶ 8:06</a>）
+3. **用交叉熵，不用 MSE**。最小化交叉熵等同於最大化 likelihood；更實際的理由是優化比較容易（下面的 demo）。
 
 $$
-\ell(y,p)=-y\log p-(1-y)\log(1-p).
+p_i=\frac{e^{z_i/T}}{\sum_j e^{z_j/T}},\qquad
+\text{CE}=-\sum_i \hat y_i\ln p_i=-\ln p_{\text{正確類別}}
 $$
 
-對這位通過的學生，損失為 $-\ln(0.1)\approx2.303$；若改預測 $0.9$，則降至約 $0.105$。交叉熵會嚴厲懲罰對錯誤答案的高度自信。多類互斥問題可用 softmax 產生類別分布，再計算交叉熵。
+（$T$ 是溫度，訓練時 $T=1$；$\hat y$ 是 one-hot 的正確答案。）
 
-<CrossEntropyPlot />
+<SoftmaxPlayground />
 
-若目標改為預測連續分數，可用均方誤差（Mean Squared Error，MSE），即將各筆 $(y_i-\hat y_i)^2$ 取平均。選定單筆損失後，模型的經驗損失為 $J(\theta)=\frac1N\sum_{i=1}^N\ell(y_i,f_\theta(x_i))$。訓練的目標是找出令它較小的一組參數。
+**為什麼分類要用交叉熵**：離正確答案很遠時，MSE 的地形幾乎是平的，梯度趨近 0，梯度下降走不動；交叉熵在同樣的地方仍有明顯的斜率。
 
-## 梯度下降決定更新方向
+<LossSurfaceCompare />
 
-<Timestamp at="35:59" />把所有可訓練參數收在 $\theta$。損失曲面的高度是 $J(\theta)$，座標軸是參數。梯度指向當地一階上升最快的方向，沿反方向走一小步就能嘗試降低損失。
+<Cite source="李宏毅 機器學習 2021・分類（短版）" href="https://www.youtube.com/watch?v=O2VkP8dJ5FE" at="19:16">
+改 Loss function，居然可以改變 optimization 的難度。
+</Cite>
+
+<Callout type="warn" title="PyTorch 的陷阱">
+`nn.CrossEntropyLoss` 已經內建 softmax（嚴格說是 log-softmax），輸入要給 **logits**。如果自己在網路最後再加一層 softmax，等於做兩次，訓練會變慢甚至卡住。（<a href="https://www.youtube.com/watch?v=O2VkP8dJ5FE&t=850s">▶ 14:10</a>）
+</Callout>
+
+<Callout type="tip" title="Agent 視角">
+- **LLM 就是在詞彙表上做多類別分類**：預訓練的目標正是下一個 token 的交叉熵；常見指標 perplexity $=e^{\text{CE}}$。
+- **Temperature** 就是上面公式裡的 $T$：$T\to0$ 幾乎總是選機率最高的 token（穩定、可重現，適合抽取資料、呼叫工具），$T$ 調大則分布變平、輸出更多樣。
+- **logprobs** 是 softmax 機率取對數。Agent 可以用它當信心分數：分類結果的機率太低就改走人工確認或換更強的模型。
+</Callout>
+
+## 梯度下降：沿著坡往下走
+
+<Timestamp at="35:59" />把所有權重想成座標、損失當成高度，就得到一張**損失地形**。訓練就是在這張地形上找最低點：
+
+1. 隨機初始化權重。
+2. 算出目前位置的梯度 $\nabla J$——它指向「上坡最陡」的方向。
+3. 往反方向走一小步：$W \leftarrow W - \eta\,\nabla J(W)$，$\eta$ 是**學習率**。
+4. 重複 2–3 直到收斂。
+
+<Timestamp at="38:11" />這保證會走到**某個**谷底，但不一定是最深的那個，取決於起點。下面的地形有兩個谷：
+
+<GradientDescent2D />
+
+可以試試看：
+
+- 預設起點在山丘上：SGD、η 中，大約 18 步就停在**左上較淺的谷**——是谷底，但不是最低的。
+- 點右上角當起點，同樣的設定會走到右下**最深的谷**：起點決定結果。
+- η 大：步伐太大，在谷底兩側來回跳，停不下來。
+- Momentum + η 大：帶著慣性，有機會衝出淺谷。
+- B = 1：每步只看一筆資料，梯度很吵，路徑歪歪扭扭（見「訓練技巧」）。
+
+```python title="train_loop.py"
+import torch
+
+optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
+loss_fn = torch.nn.CrossEntropyLoss()      # 內建 softmax，吃 logits
+
+for x, y in loader:                        # 每次一個 mini-batch
+    optimizer.zero_grad()                  # 清掉上一步的梯度
+    loss = loss_fn(model(x), y)            # 前向傳播 + 算損失
+    loss.backward()                        # 反向傳播：算出每個權重的梯度
+    optimizer.step()                       # 梯度下降：更新權重
+```
+
+## 反向傳播：梯度是怎麼算出來的
+
+<Timestamp at="39:57" />梯度下降需要「損失對每個權重的偏微分」，反向傳播（backpropagation）就是算它的方法：從輸出端的損失出發，**用鏈鎖律把誤差一層層往回傳**。
+
+<Cite source="Simplilearn" href="https://www.youtube.com/watch?v=bfmFfD2RIcg" at="2:51">
+“The magnitude of the error indicates how wrong we are.”
+</Cite>
+
+Simplilearn 的說法：預測和正確答案比較得到誤差，誤差的大小代表錯多少、正負號代表該往大還是往小調；這個資訊往回傳遞，各層據此調整權重。前向、反向交替進行，直到網路大多能預測正確。
+
+下面用課堂的最小例子 $x\to z_1\to a_1\to\hat y\to J$ 實際算一輪：
+
+<BackpropStepper />
 
 $$
-\theta_{t+1}=\theta_t-\eta\nabla_\theta J(\theta_t).
+\frac{\partial J}{\partial w_1}
+=\underbrace{\frac{\partial J}{\partial \hat y}}_{\text{誤差}}
+\cdot\underbrace{\frac{\partial \hat y}{\partial a_1}}_{w_2}
+\cdot\underbrace{\frac{\partial a_1}{\partial z_1}}_{\sigma'(z_1)}
+\cdot\underbrace{\frac{\partial z_1}{\partial w_1}}_{x}
 $$
 
-$\eta$ 是學習率（learning rate）。每一步都要在新參數位置重算梯度。每一維的導數反映「其他參數固定時，微調這一維會讓損失如何改變」。更新方向取自當下的局部資訊，無法保證抵達全域最低點。
+越前面的權重，相乘的項越多。如果其中有很多個 $\sigma'$（最大 0.25），乘下來梯度會越來越小——這就是深層網路隱藏層少用 sigmoid、改用 ReLU 的原因。實務上 PyTorch 的 `loss.backward()` 會自動完成這整串計算（autograd）。
 
-## 反向傳播如何分配誤差
+## 訓練技巧
 
-<Timestamp at="39:57" />前向計算留下中間值，反向傳播（backpropagation）從標量損失出發，把上游梯度乘上各運算的局部導數。共用參數經過多條路徑影響損失時，要把各路徑的貢獻加總。
+<Timestamp at="42:13" />真實網路的損失地形高度非凸，以下技巧解決的是「走得到、走得快、學到的能用在新資料上」三件事。
 
-以純量計算圖 $h=w_1x$、$\hat y=w_2h$ 為例，$\partial\ell/\partial w_2=(\partial\ell/\partial\hat y)h$，而 $\partial\ell/\partial w_1=(\partial\ell/\partial\hat y)w_2x$。靠前的權重也能收到學習訊號，因為它對後續輸出的影響已包含在鏈鎖律中。
+**1. 學習率與自適應最佳化器**（<Timestamp at="43:12" />）
+學習率太小，走很久或卡在淺谷；太大，越過谷底甚至發散。與其手動試，不如用會自動調整步伐的最佳化器：Momentum 累積過去的方向，Adam 再依每個參數梯度的大小縮放步伐。**實務上幾乎都從 Adam（或 AdamW）開始**，很少用純 SGD。
 
-## 學習率與最佳化器
+**2. Mini-batch**（<Timestamp at="46:02" />）
+每一步用多少資料估計梯度，是準確度和速度的取捨：
 
-<Timestamp at="42:13" />深層網路的損失曲面通常非凸。從不同權重起步，更新路徑可能不同。學習率太小，損失下降緩慢；太大，可能越過谷底、振盪或發散。
+| 每步用的資料 | 梯度品質 | 速度 |
+| --- | --- | --- |
+| 全部資料 | 精確 | 每步太慢，大資料集不可行 |
+| 1 筆（SGD） | 雜訊很大 | 快 |
+| Mini-batch（常見 32；LLM 可到百萬 token） | 夠準 | 快，且能善用 GPU 平行運算 |
 
-<GradientDescent />
+**3. 過擬合：Dropout**（<Timestamp at="48:38" />）
+過擬合是模型把訓練資料的偶然細節也背下來，換到新資料就失準。Dropout 在訓練時隨機關掉一部分神經元，逼網路不能只依賴某條路徑；同一個 mini-batch 用同一組遮罩，下一個 batch 重抽。
 
-可以在不同學習率之間做實驗，也可使用依梯度歷史調整步幅的演算法，如 AdaGrad、RMSProp 或 Adam。Adam 同時追蹤梯度及梯度平方的移動平均。選擇自適應方法後，基礎學習率仍會影響訓練。
+<DropoutDemo />
 
-## 小批次訓練與泛化
-
-<Timestamp at="46:02" />一個更新步驟用多少資料，影響梯度估計的雜訊、記憶體需求及硬體利用率。即使訓練損失持續改善，挑選模型時仍要觀察未參與更新的資料。
-
-| 每次更新用的資料 | 取捨 |
-| --- | --- |
-| 全批次（full batch） | 精確計算整個訓練集的平均梯度，單步成本高。 |
-| 單樣本隨機梯度下降（Stochastic Gradient Descent，SGD） | 一筆就能走一步，方向容易受抽中的樣本影響。 |
-| 小批次（mini-batch） | 用隨機抽取的一批樣本估計平均梯度，有助降低估計變異，也方便 GPU 平行運算。 |
-
-**如何從曲線辨認問題？** 欠擬合（underfitting）時，連訓練資料的規律都還沒掌握。過擬合（overfitting）時，模型開始貼合訓練集的偶然細節。典型訊號是訓練損失繼續下降，但驗證損失持續上升。
+**4. 過擬合：Early stopping**（<Timestamp at="52:45" />）
+訓練時同時看兩份資料的損失。訓練損失持續下降，但驗證損失觸底回升，就是開始過擬合了；選驗證損失最低的那個 checkpoint。這方法不用改模型架構，任何模型都適用。
 
 <OverfittingCurves />
 
-- **Dropout** 在訓練時隨機把部分 activation 設成零，讓模型在多種可用特徵組合下都能做預測，降低對特定路徑的依賴。一般推論時關閉 dropout。遮罩是否跨樣本共享取決於層與實作。
-- **Early stopping** 定期保存 checkpoint，依驗證指標選回表現最佳的權重。例如連續三次訓練損失為 0.50、0.36、0.25，驗證損失為 0.55、0.43、0.49，按最低驗證損失應取第二次。
-- **資料分工**：逐字稿把監控曲線的資料稱作 testing set。實作時，用 training set 更新參數、validation set 挑 checkpoint 與超參數，最後以保留的 test set 評估。反覆依同一組資料做選擇，會讓該組分數偏樂觀。
+資料分工：課堂把監控用的資料叫 testing set，實務上分三份——**training set** 更新權重、**validation set** 挑 checkpoint 和超參數、**test set** 最後評估一次。反覆用同一份資料做選擇，那份資料上的分數就會偏樂觀。
 
-在結尾，講師把本講的固定長度輸入接到下一講的序列問題。文字的詞序、音訊的先後、影片中影格的順序，都可能改變模型應該輸出的答案。
+<Callout type="tip" title="Agent 視角">
+- **微調（fine-tuning）就是這一整套訓練迴圈**，只是從預訓練好的權重出發（LoRA 則只訓練一小部分參數）。微調 API 讓你調的旋鈕正是 learning rate、batch size、epochs，回報的是 training / validation loss——validation loss 回升就是過擬合，該提早停。
+- **Agent 的評估一樣要分資料**：拿來反覆修改 prompt、挑工具設定的案例，就是你的 validation set；要另外留一份沒看過的 test set 做最後評估，否則分數會高估。
+</Callout>
+
+## 重點整理：Agent Architect 版
+
+| 這一講的概念 | 在 LLM / Agent 工作裡的樣子 |
+| --- | --- |
+| 前向傳播 | 一次推論（inference）；成本與延遲和參數量、輸入長度成正比 |
+| Softmax、logits | 每個 token 的機率分布；`logprobs` 可當信心分數 |
+| 溫度 $T$ | `temperature` 參數：低溫穩定可重現，高溫多樣 |
+| 交叉熵 | 預訓練與微調的目標；perplexity = $e^{\text{CE}}$ |
+| 梯度下降、反向傳播、Adam | 微調時發生的事；learning rate 是最重要的旋鈕 |
+| Mini-batch | 微調設定的 batch size；也影響 GPU 記憶體用量 |
+| 過擬合、early stopping | 看 validation loss 挑 checkpoint；prompt / Agent 評估也要留獨立測試集 |
+| 裝置端小模型 | 隱私、低延遲、離線步驟的路由選項 |
 
 ## 自我檢核
 
@@ -150,47 +280,38 @@ $\eta$ 是學習率（learning rate）。每一步都要在新參數位置重算
 ```python title="count_params.py"
 import torch.nn as nn
 
-model = nn.Sequential(
-    nn.Linear(2, 8),  # 2×8 權重 + 8 偏置 = 24
-    nn.ReLU(),
-    nn.Linear(8, 1),  # 8×1 權重 + 1 偏置 = 9
-)
+model = nn.Sequential(nn.Linear(2, 8), nn.ReLU(), nn.Linear(8, 1))
 print(sum(p.numel() for p in model.parameters()))  # 33
 ```
 
 </Recall>
 
-<Recall q="把所有隱藏層的 activation 換成恆等函數，增加深度還有什麼效果？">
-多次仿射轉換可合併為一次，無法只靠深度產生非線性分界。
+<Recall q="把所有隱藏層的啟動函數拿掉，增加深度還有用嗎？">
+沒有。多個線性轉換可以合併成一個，深度再多也只能畫直線分界。
 </Recall>
 
-<Recall q="想把單批次訓練寫成程式，步驟如何排序？">
-
-清掉舊梯度 → 前向預測 → 算損失 → 反向傳播 → 最佳化器更新。
-
-```python title="train_step.py"
-def train_step(model, x, y, loss_fn, optimizer):
-    model.train()
-    optimizer.zero_grad()      # 1. 清掉上一步累積的梯度
-    logits = model(x)          # 2. 前向預測
-    loss = loss_fn(logits, y)  # 3. 算損失
-    loss.backward()            # 4. 反向傳播：填入每個參數的 .grad
-    optimizer.step()           # 5. 依梯度更新參數
-    return loss.item()
-```
-
+<Recall q="「誤差會在神經網路的每一層分別計算」——對嗎？（Simplilearn 影片的小測驗）">
+不對。誤差（損失）只在輸出端算一次；反向傳播往回傳的是損失對各層的梯度。
 </Recall>
 
-<Recall q="訓練 loss 最低的模型適合部署嗎？">
-要看驗證結果挑選模型，再用獨立測試集估計泛化能力。
+<Recall q="用 nn.CrossEntropyLoss 時，模型最後一層要不要加 softmax？">
+不要。它內建 log-softmax，輸入應該是 logits；自己再加一次 softmax 會讓梯度變小、訓練變差。
+</Recall>
+
+<Recall q="Agent 要從文件抽出固定格式的欄位，temperature 該設高還是低？為什麼？">
+低（接近 0）。低溫時 softmax 幾乎總是選機率最高的 token，輸出穩定、可重現；高溫會增加多樣性，也增加格式出錯的機會。
+</Recall>
+
+<Recall q="你反覆修改 prompt，直到某組 50 個測試案例全部通過。這個分數可信嗎？">
+會偏樂觀：這 50 題已經變成你的 validation set。要另外留一組沒用來調整的案例當 test set，才能估計上線後的表現。
 </Recall>
 
 </div>
 
-## 來源與延伸閱讀
+## 參考資料與引用
 
-章節名稱與時間依提供的英文逐字稿整理。矩陣維度推導、自我檢核、驗證損失數列與程式碼範例是補充練習；感知器示意圖依課堂投影片重繪，其餘圖表為本筆記自製。
+本篇的段落順序與時間戳依 MIT 6.S191 第一講；前向／反向傳播的直觀說明參考 Simplilearn，分類與損失函數參考李宏毅老師的課程。引文只節錄短句並附原片時間點；所有圖表與互動示範都是本筆記自製，損失地形依課堂投影片的概念重繪。
 
-- [課程影片](https://www.youtube.com/watch?v=II4giR4vOOo)
-- [官方投影片 PDF](https://introtodeeplearning.com/slides/6S191_MIT_DeepLearning_L1.pdf)
-- [全課課表](https://introtodeeplearning.com)
+- MIT 6.S191（2026）Lecture 1 — [影片](https://www.youtube.com/watch?v=II4giR4vOOo)、[投影片 PDF](https://introtodeeplearning.com/slides/6S191_MIT_DeepLearning_L1.pdf)、[課程網站](https://introtodeeplearning.com)
+- Simplilearn — [神經網路入門短片](https://www.youtube.com/watch?v=bfmFfD2RIcg)：神經網路的結構（0:41）、前向傳播（1:55）、反向傳播與權重調整（2:26–3:24）
+- 李宏毅 機器學習 2021 — [分類（短版）](https://www.youtube.com/watch?v=O2VkP8dJ5FE)：one-hot（3:26）、softmax（8:06）、交叉熵（11:54）、PyTorch 的 CrossEntropyLoss（14:10）、MSE 與交叉熵的地形比較（15:10）

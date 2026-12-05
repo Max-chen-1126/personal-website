@@ -1,0 +1,75 @@
+---
+// A short excerpt from a source, with a link to the exact moment in its video.
+// Keep excerpts short (a sentence or two) and paraphrase the rest — see DESIGN.md §7.2.
+interface Props {
+  /** Source name shown under the quote, e.g. "Simplilearn". */
+  source: string;
+  /** Video or page URL. */
+  href: string;
+  /** "m:ss" or "h:mm:ss"; adds ?t= to YouTube links. */
+  at?: string;
+  /** The quote is a translation of the original. */
+  translated?: boolean;
+}
+
+const { source, href, at, translated = false } = Astro.props;
+let link = href;
+if (at) {
+  const seconds = at
+    .split(':')
+    .map(Number)
+    .reduce((acc, n) => acc * 60 + n, 0);
+  const url = new URL(href);
+  url.searchParams.set('t', `${seconds}s`);
+  link = url.toString();
+}
+---
+
+<figure class="cite not-prose">
+  <blockquote><slot /></blockquote>
+  <figcaption>
+    <span aria-hidden="true">— </span>{source}
+    {
+      at && (
+        <a href={link} rel="noopener" target="_blank" aria-label={`${source} ${at}`}>
+          ▶ {at}
+        </a>
+      )
+    }
+    {!at && <a href={link} rel="noopener" target="_blank">↗</a>}
+    {translated && <span class="tr">（譯）</span>}
+  </figcaption>
+</figure>
+
+<style>
+  .cite {
+    margin-block: 1.25rem;
+    padding: 0.125rem 0 0.125rem 1rem;
+    border-left: 2px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+  }
+  blockquote {
+    font-size: 0.9375rem;
+    line-height: 1.75;
+    color: var(--fg);
+  }
+  blockquote :global(p) {
+    margin: 0;
+  }
+  figcaption {
+    margin-top: 0.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--fg-muted);
+  }
+  a {
+    margin-left: 0.5rem;
+    color: var(--accent);
+    text-decoration: none;
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+  .tr {
+    margin-left: 0.25rem;
+  }
+</style>

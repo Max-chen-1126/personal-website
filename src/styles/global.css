@@ -236,6 +236,10 @@
   border-color: var(--accent);
   color: var(--accent);
 }
+.demo-btn:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
 .demo-btn[aria-pressed='true'] {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 8%, var(--bg));

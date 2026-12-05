@@ -134,6 +134,7 @@
 | `<Timestamp at="m:ss">` | 跳到課程影片的該時間點（讀取 frontmatter 的 `video`） | 無 |
 | `<Figure src alt caption?>` | 圖片 + 圖說 + 點擊放大；經 Astro `<Image>` 最佳化 | 少量 |
 | `<DemoFrame title caption? interactive?>` | 圖表／互動示範的統一外框 | 無 |
+| `<Cite source href at? translated?>` | 引用外部資料的短句（≤ 1–2 句），附來源與時間戳連結；其餘內容改寫 | 無 |
 
 **課程專屬示範**（`src/components/demos/`，build 時算好的 SVG，互動部分用原生 JS）
 
@@ -142,9 +143,12 @@
 | `<TrainingLoop>` | 一輪訓練的資料流（桌面 2×3 迴圈、手機直排） | — |
 | `<PerceptronDiagram>` | 單一神經元示意圖（依投影片重繪，非截圖） | — |
 | `<PerceptronPlayground>` | 調整 w₁、w₂、b 看決策邊界；點平面移動探測點 | ✓ |
-| `<ActivationPlots>` | sigmoid / tanh / ReLU 三張小圖 | — |
-| `<CrossEntropyPlot>` | 預測機率 vs. 交叉熵損失，滑桿看兩種標記的損失 | ✓ |
-| `<GradientDescent>` | 非凸損失上的梯度下降，比較三種學習率與起始點 | ✓ |
+| `<ActivationExplorer>` | Sigmoid／Tanh／ReLU／Leaky ReLU／GELU 的函數與導數，滑桿看 g(z)、g′(z)，附用途與注意事項 | ✓ |
+| `<SoftmaxPlayground>` | 調 logits 與溫度 T，看 softmax 機率、Cross-entropy 與 MSE | ✓ |
+| `<LossSurfaceCompare>` | 同一分類問題下 MSE 與 Cross-entropy 的損失地形，梯度下降對比 | ✓ |
+| `<GradientDescent2D>` | 二維損失曲面（canvas）上的梯度下降：SGD／Momentum／Adam、學習率、batch 大小、點選起點 | ✓ |
+| `<BackpropStepper>` | x → z₁ → a₁ → ŷ → J 的前向與反向傳播，逐步顯示數值與梯度 | ✓ |
+| `<DropoutDemo>` | 每個 mini-batch 隨機關掉隱藏神經元；推論模式全開 | ✓ |
 | `<OverfittingCurves>` | 訓練／驗證損失示意與 early stopping | — |
 
 之後可能加：`<Compare>`（左右對照）、`<Steps>`（編號步驟）、`<Embed>`（點擊才載入的 YouTube / Colab 嵌入）、`<Chart>`（從 `plot.ts` 抽出的通用圖表）。原則是第二篇筆記真的需要時才抽，不預先做。作業頁專用的 `<RepoCard>`、`<CodeRef>` 見 §5「作業頁」。
@@ -509,6 +513,8 @@ draft: false
 | 2026-12-05 | `www` 用 Redirect Rule 導向根網域 | 靜態資源 `_redirects` 不支援依主機名稱導向；不為此寫 Worker 程式 |
 | 2026-12-05 | 暫不加 CSP | KaTeX、giscus、inline script 要逐一列白名單，風險高、效益低 |
 | 2026-12-05 | 分享標題（og/twitter）不加站名後綴 | `og:site_name` 已顯示網域；原標題 62 字元會被 X、LinkedIn 截斷 |
+| 2026-12-05 | 筆記以 Applied AI Agent Architect 為視角整理，每節附「Agent 視角」 | 只記需要懂的重點與示範，連到 LLM／Agent 實務 |
+| 2026-12-05 | 外部資料只引用短句（`<Cite>`），其餘改寫；投影片重畫成元件 | repo 公開，避免轉載受版權保護的內容 |
 
 ## 10. 待決定事項
 

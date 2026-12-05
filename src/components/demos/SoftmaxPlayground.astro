@@ -1,0 +1,136 @@
+---
+import DemoFrame from '../mdx/DemoFrame.astro';
+
+const logits = [3, 1, -3];
+const labels = ['貓', '狗', '鳥'];
+---
+
+<DemoFrame
+  title="demo · logits → softmax → 損失"
+  caption="調整模型輸出的 logits 和溫度 T，看機率怎麼變，以及兩種損失的大小。預設值 3、1、−3 就是李宏毅課程裡的例子：softmax 後約為 0.88、0.12、0。"
+  interactive
+>
+  <div data-sm data-labels={JSON.stringify(labels)}>
+    <div class="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+      {
+        logits.map((v, i) => (
+          <label class="block">
+            <span class="flex justify-between font-mono text-xs text-fg-muted">
+              <span>logit z{i + 1}（{labels[i]}）</span>
+              <output data-role={`zv${i}`} />
+            </span>
+            <input type="range" min="-5" max="5" step="0.1" value={v} data-z={i} />
+          </label>
+        ))
+      }
+      <label class="block">
+        <span class="flex justify-between font-mono text-xs text-fg-muted">
+          <span>溫度 T</span>
+          <output data-role="tv"></output>
+        </span>
+        <input type="range" min="0.1" max="3" step="0.05" value="1" data-role="temp" />
+      </label>
+    </div>
+
+    <div class="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="正確答案">
+      <span class="font-mono text-xs text-fg-muted">正確答案：</span>
+      {
+        labels.map((l, i) => (
+          <button type="button" class="demo-btn" data-target={i} aria-pressed={i === 0 ? 'true' : 'false'}>
+            {l}
+          </button>
+        ))
+      }
+    </div>
+
+    <div class="sm-bars mt-4" data-role="bars">
+      {
+        labels.map((l, i) => (
+          <div class="sm-row">
+            <span class="sm-label">{l}</span>
+            <span class="sm-track">
+              <span class="sm-fill" data-bar={i} />
+            </span>
+            <span class="sm-val" data-pv={i} />
+          </div>
+        ))
+      }
+    </div>
+
+    <div class="demo-readout mt-3">
+      Cross-entropy = −ln p(答案) = <b data-role="ce"></b> · MSE = <b data-role="mse"></b>
+    </div>
+  </div>
+</DemoFrame>
+
+<style>
+  .sm-row {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr 3.5rem;
+    align-items: center;
+    gap: 0.75rem;
+    margin-block: 0.35rem;
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+  }
+  .sm-track {
+    height: 0.75rem;
+    border-radius: 999px;
+    background: var(--bg-subtle);
+    overflow: hidden;
+  }
+  .sm-fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--fg-muted) 55%, var(--bg));
+    transition: width 150ms ease-out;
+  }
+  .sm-fill[data-target-on] {
+    background: var(--accent);
+  }
+  .sm-val {
+    text-align: right;
+    color: var(--fg-muted);
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-sm]').forEach((root) => {
+    const $ = (k: string) => root.querySelector<HTMLElement>(`[data-role="${k}"]`)!;
+    const zs = [...root.querySelectorAll<HTMLInputElement>('[data-z]')];
+    const temp = $('temp') as HTMLInputElement;
+    const targets = [...root.querySelectorAll<HTMLButtonElement>('[data-target]')];
+    let target = 0;
+
+    function render() {
+      const T = +temp.value;
+      const z = zs.map((s) => +s.value);
+      const m = Math.max(...z.map((v) => v / T));
+      const e = z.map((v) => Math.exp(v / T - m));
+      const sum = e.reduce((a, b) => a + b, 0);
+      const p = e.map((v) => v / sum);
+      p.forEach((v, i) => {
+        const bar = root.querySelector<HTMLElement>(`[data-bar="${i}"]`)!;
+        bar.style.width = `${(v * 100).toFixed(1)}%`;
+        bar.toggleAttribute('data-target-on', i === target);
+        root.querySelector(`[data-pv="${i}"]`)!.textContent = v.toFixed(3);
+        $(`zv${i}`).textContent = z[i].toFixed(1);
+      });
+      $('tv').textContent = T.toFixed(2);
+      $('ce').textContent = (-Math.log(Math.max(p[target], 1e-12))).toFixed(3);
+      $('mse').textContent = p.reduce((a, v, i) => a + (v - (i === target ? 1 : 0)) ** 2, 0).toFixed(3);
+    }
+
+    zs.forEach((s) => s.addEventListener('input', render));
+    temp.addEventListener('input', render);
+    targets.forEach((b) =>
+      b.addEventListener('click', () => {
+        target = +b.dataset.target!;
+        targets.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+        render();
+      }),
+    );
+    render();
+  });
+</script>

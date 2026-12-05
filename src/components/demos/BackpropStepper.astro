@@ -1,0 +1,236 @@
+---
+import DemoFrame from '../mdx/DemoFrame.astro';
+
+// The lecture's chain x → z₁ → a₁ → ŷ → J, with numbers.
+const x = 1.5;
+const y = 1;
+const w1 = 0.8;
+const w2 = 0.5;
+const eta = 0.5;
+const sig = (z: number) => 1 / (1 + Math.exp(-z));
+
+const z1 = w1 * x;
+const a1 = sig(z1);
+const yhat = w2 * a1;
+const J = 0.5 * (yhat - y) ** 2;
+const dJ_dyhat = yhat - y;
+const dJ_dw2 = dJ_dyhat * a1;
+const dJ_da1 = dJ_dyhat * w2;
+const da1_dz1 = a1 * (1 - a1);
+const dJ_dz1 = dJ_da1 * da1_dz1;
+const dJ_dw1 = dJ_dz1 * x;
+const w1n = w1 - eta * dJ_dw1;
+const w2n = w2 - eta * dJ_dw2;
+const Jn = 0.5 * (w2n * sig(w1n * x) - y) ** 2;
+
+const f = (v: number, d = 3) => (Object.is(Math.round(v * 10 ** d), -0) ? 0 : v).toFixed(d);
+
+// Node positions in the diagram.
+const N = {
+  x: { cx: 50, label: 'x' },
+  z1: { cx: 175, label: 'z₁' },
+  a1: { cx: 300, label: 'a₁' },
+  yh: { cx: 425, label: 'ŷ' },
+  J: { cx: 530, label: 'J' },
+};
+const CY = 92;
+
+// Each step lists what to highlight and the sentence + formula shown below the diagram.
+const steps = [
+  { hl: [], phase: '準備', text: `輸入 x = ${x}、正確答案 y = ${y}；權重是隨機初始化的 w₁ = ${w1}、w₂ = ${w2}。`, eq: '' },
+  { hl: ['x', 'z1', 'e1'], phase: '前向', text: '第一層：輸入乘上權重。', eq: `z₁ = w₁·x = ${w1}·${x} = ${f(z1)}` },
+  { hl: ['z1', 'a1'], phase: '前向', text: '經過啟動函數（sigmoid）。', eq: `a₁ = σ(z₁) = ${f(a1)}` },
+  { hl: ['a1', 'yh', 'e2'], phase: '前向', text: '輸出層：再乘上權重得到預測。', eq: `ŷ = w₂·a₁ = ${f(yhat)}` },
+  { hl: ['yh', 'J'], phase: '前向', text: '用損失函數衡量預測和答案差多少。', eq: `J = ½(ŷ − y)² = ${f(J, 4)}` },
+  { hl: ['J', 'yh'], phase: '反向', text: '從損失開始往回算：J 對 ŷ 的偏微分。', eq: `∂J/∂ŷ = ŷ − y = ${f(dJ_dyhat)}` },
+  { hl: ['yh', 'e2'], phase: '反向', text: 'w₂ 只隔一層，乘一次就得到它的梯度。', eq: `∂J/∂w₂ = ∂J/∂ŷ · a₁ = ${f(dJ_dw2)}` },
+  { hl: ['yh', 'a1'], phase: '反向', text: '要繼續往前傳，先算 J 對 a₁ 的影響。', eq: `∂J/∂a₁ = ∂J/∂ŷ · w₂ = ${f(dJ_da1)}` },
+  { hl: ['a1', 'z1'], phase: '反向', text: '穿過 sigmoid 要乘上它的斜率 σ′(z₁)，這一步會讓梯度變小。', eq: `∂J/∂z₁ = ∂J/∂a₁ · σ′(z₁) = ${f(dJ_da1)} · ${f(da1_dz1)} = ${f(dJ_dz1, 4)}` },
+  { hl: ['z1', 'e1', 'x'], phase: '反向', text: '最後乘上 x，得到 w₁ 的梯度：鏈鎖律把每段的局部斜率相乘。', eq: `∂J/∂w₁ = ∂J/∂z₁ · x = ${f(dJ_dw1, 4)}` },
+  { hl: ['e1', 'e2', 'J'], phase: '更新', text: `用學習率 η = ${eta} 往梯度反方向走一步，再跑一次前向，損失變小了。`, eq: `w₁ ← ${f(w1n)}，w₂ ← ${f(w2n)}；J: ${f(J, 4)} → ${f(Jn, 4)}` },
+];
+
+// Value labels: forward values below nodes, gradients above; shown from a given step on.
+const values = [
+  { at: 'x', from: 0, text: `${x}`, kind: 'fwd' },
+  { at: 'z1', from: 1, text: f(z1), kind: 'fwd' },
+  { at: 'a1', from: 2, text: f(a1), kind: 'fwd' },
+  { at: 'yh', from: 3, text: f(yhat), kind: 'fwd' },
+  { at: 'J', from: 4, text: f(J, 4), kind: 'fwd' },
+  { at: 'yh', from: 5, text: f(dJ_dyhat), kind: 'grad' },
+  { at: 'a1', from: 7, text: f(dJ_da1), kind: 'grad' },
+  { at: 'z1', from: 8, text: f(dJ_dz1, 4), kind: 'grad' },
+];
+const edges = [
+  { id: 'e1', from: N.x.cx, to: N.z1.cx, w: 'w₁', grad: f(dJ_dw1, 4), gradFrom: 9 },
+  { id: 'e2', from: N.a1.cx, to: N.yh.cx, w: 'w₂', grad: f(dJ_dw2), gradFrom: 6 },
+];
+---
+
+<DemoFrame
+  title="demo · 前向傳播與反向傳播，一步一步算"
+  caption="綠色數字是前向算出的值，橘色是反向傳回來的梯度。反向傳播就是鏈鎖律：從損失往輸入方向，把每一段的局部斜率相乘。"
+  interactive
+>
+  <div data-bp data-steps={JSON.stringify(steps)}>
+    <svg viewBox="0 0 580 178" class="plot" role="img" aria-label="x 到 J 的計算鏈">
+      {
+        edges.map((e) => (
+          <g data-el={e.id}>
+            <line class="bp-edge" x1={e.from + 22} x2={e.to - 22} y1={CY} y2={CY} />
+            <text class="label" x={(e.from + e.to) / 2} y={CY - 8} text-anchor="middle">
+              {e.w}
+            </text>
+            <text class="bp-grad" x={(e.from + e.to) / 2} y={CY + 70} text-anchor="middle" data-from={e.gradFrom}>
+              ∂J/∂{e.w} = {e.grad}
+            </text>
+          </g>
+        ))
+      }
+      <line class="bp-edge" x1={N.z1.cx + 22} x2={N.a1.cx - 22} y1={CY} y2={CY}></line>
+      <text class="tick" x={(N.z1.cx + N.a1.cx) / 2} y={CY - 8} text-anchor="middle">σ</text>
+      <line class="bp-edge" x1={N.yh.cx + 22} x2={N.J.cx - 22} y1={CY} y2={CY}></line>
+      <text class="tick" x={(N.yh.cx + N.J.cx) / 2} y={CY - 8} text-anchor="middle">loss</text>
+      {
+        Object.entries(N).map(([id, n]) => (
+          <g data-el={id}>
+            <circle class="bp-node" cx={n.cx} cy={CY} r="20" />
+            <text class="label math" x={n.cx} y={CY + 5} text-anchor="middle" font-size="16">
+              {n.label}
+            </text>
+          </g>
+        ))
+      }
+      {
+        values.map((v) => (
+          <text
+            class={v.kind === 'fwd' ? 'bp-fwd' : 'bp-grad'}
+            x={N[v.at as keyof typeof N].cx}
+            y={v.kind === 'fwd' ? CY + 44 : CY - 34}
+            text-anchor="middle"
+            data-from={v.from}
+          >
+            {v.text}
+          </text>
+        ))
+      }
+      <text class="tick" x="8" y="18">前向 →</text>
+      <text class="tick" x="572" y="18" text-anchor="end">← 反向</text>
+    </svg>
+
+    <div class="bp-say">
+      <span class="bp-phase" data-role="phase"></span>
+      <span data-role="text"></span>
+      <div class="bp-eq" data-role="eq"></div>
+    </div>
+
+    <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex gap-2">
+        <button type="button" class="demo-btn" data-role="prev">← 上一步</button>
+        <button type="button" class="demo-btn" data-role="next">下一步 →</button>
+        <button type="button" class="demo-btn" data-role="reset">重來</button>
+      </div>
+      <div class="demo-readout">step <b data-role="i"></b> / {steps.length - 1}</div>
+    </div>
+  </div>
+</DemoFrame>
+
+<style>
+  .bp-edge {
+    stroke: var(--border);
+    stroke-width: 2;
+    transition: stroke 200ms ease-out;
+  }
+  .bp-node {
+    fill: var(--bg-subtle);
+    stroke: var(--border);
+    stroke-width: 1.5;
+    transition:
+      fill 200ms ease-out,
+      stroke 200ms ease-out;
+  }
+  [data-on] .bp-node {
+    fill: color-mix(in srgb, var(--accent) 14%, var(--bg));
+    stroke: var(--accent);
+  }
+  [data-on] .bp-edge {
+    stroke: var(--accent);
+  }
+  .bp-fwd,
+  .bp-grad {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    transition: opacity 200ms ease-out;
+  }
+  .bp-fwd {
+    fill: var(--accent);
+  }
+  .bp-grad {
+    fill: var(--warn);
+  }
+  .bp-say {
+    margin-top: 0.5rem;
+    min-height: 4.25rem;
+    padding: 0.625rem 0.875rem;
+    border-radius: 0.5rem;
+    background: var(--bg-subtle);
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+  .bp-phase {
+    display: inline-block;
+    margin-right: 0.5rem;
+    padding: 0 0.4rem;
+    border-radius: 0.25rem;
+    border: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    color: var(--fg-muted);
+  }
+  .bp-eq {
+    margin-top: 0.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    color: var(--fg);
+  }
+</style>
+
+<script>
+  type Step = { hl: string[]; phase: string; text: string; eq: string };
+
+  document.querySelectorAll<HTMLElement>('[data-bp]').forEach((root) => {
+    const steps: Step[] = JSON.parse(root.dataset.steps!);
+    const $ = (k: string) => root.querySelector<HTMLElement>(`[data-role="${k}"]`)!;
+    let i = 0;
+
+    function render() {
+      const s = steps[i];
+      root.querySelectorAll<SVGElement>('[data-el]').forEach((el) => {
+        el.toggleAttribute('data-on', s.hl.includes(el.dataset.el!));
+      });
+      root.querySelectorAll<SVGElement>('[data-from]').forEach((el) => {
+        el.style.opacity = i >= +el.dataset.from! ? '1' : '0';
+      });
+      $('phase').textContent = s.phase;
+      $('text').textContent = s.text;
+      $('eq').textContent = s.eq;
+      $('i').textContent = String(i);
+      ($('prev') as HTMLButtonElement).disabled = i === 0;
+      ($('next') as HTMLButtonElement).disabled = i === steps.length - 1;
+    }
+
+    $('prev').addEventListener('click', () => {
+      i = Math.max(0, i - 1);
+      render();
+    });
+    $('next').addEventListener('click', () => {
+      i = Math.min(steps.length - 1, i + 1);
+      render();
+    });
+    $('reset').addEventListener('click', () => {
+      i = 0;
+      render();
+    });
+    render();
+  });
+</script>
