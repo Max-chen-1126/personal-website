@@ -146,6 +146,9 @@
 | `<SoftmaxPlayground>` | 調 logits 與溫度 T，看 softmax 機率、Cross-entropy 與 MSE | ✓ |
 | `<GradientDescent2D>` | 二維損失曲面（canvas）上的梯度下降：SGD／Momentum／Adam、學習率、batch 大小、點選起點 | ✓ |
 | `<BackpropStepper>` | x → z₁ → a₁ → ŷ → J 的前向與反向傳播，逐步顯示數值與梯度 | ✓ |
+| `<RnnStepper>` | RNN 攤開成四個時間步，逐步看隱藏狀態怎麼往下傳；可換輸入序列 | ✓ |
+| `<RnnGradientFlow>` | 調 w_hh 與序列長度，看梯度往回傳時爆炸或消失（對數刻度） | ✓ |
+| `<AttentionHeatmap>` | 七個詞的 self-attention 矩陣：兩個 head、因果遮罩、點選 query | ✓ |
 | `<OverfittingCurves>` | 訓練／驗證損失示意與 early stopping | — |
 
 之後可能加：`<Compare>`（左右對照）、`<Steps>`（編號步驟）、`<Embed>`（點擊才載入的 YouTube / Colab 嵌入）、`<Chart>`（從 `plot.ts` 抽出的通用圖表）。原則是第二篇筆記真的需要時才抽，不預先做。作業頁專用的 `<RepoCard>`、`<CodeRef>` 見 §5「作業頁」。

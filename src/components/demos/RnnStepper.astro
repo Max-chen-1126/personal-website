@@ -1,0 +1,254 @@
+---
+import DemoFrame from '../mdx/DemoFrame.astro';
+
+// A one-unit RNN unrolled over four days: h_t = tanh(w_x·x_t + w_h·h_{t-1} + b), ŷ = w_y·h_T.
+const wx = 1.6;
+const wh = 0.9;
+const b = -0.8;
+const wy = 1.2;
+const level = { 低: 0, 中: 0.5, 高: 1 } as const;
+type Level = keyof typeof level;
+
+const presets: { id: string; label: string; days: Level[] }[] = [
+  { id: 'flat-low', label: '低 低 低 低', days: ['低', '低', '低', '低'] },
+  { id: 'rising', label: '低 中 高 高', days: ['低', '中', '高', '高'] },
+  { id: 'falling', label: '高 高 中 低', days: ['高', '高', '中', '低'] },
+];
+
+const f = (v: number) => (Object.is(Math.round(v * 100), -0) ? 0 : v).toFixed(2);
+
+const runs = presets.map((p) => {
+  const xs = p.days.map((d) => level[d]);
+  const hs: number[] = [];
+  let h = 0;
+  const steps = [
+    { t: 0, text: `初始狀態 h₀ = 0。四天的輸入依序是 ${p.days.join('、')}（低 = 0、中 = 0.5、高 = 1）。`, eq: '' },
+  ];
+  xs.forEach((x, i) => {
+    const prev = h;
+    h = Math.tanh(wx * x + wh * prev + b);
+    hs.push(h);
+    steps.push({
+      t: i + 1,
+      text:
+        i === 0
+          ? '第 1 天：輸入和上一個狀態（目前是 0）一起進入同一個 cell。'
+          : `第 ${i + 1} 天：同一組權重，再把上一步的狀態 h${'₀₁₂₃'[i]} 帶進來。`,
+      eq: `h${'₁₂₃₄'[i]} = tanh(${wx}·${x} + ${wh}·${f(prev)} ${b < 0 ? '−' : '+'} ${Math.abs(b)}) = ${f(h)}`,
+    });
+  });
+  const yhat = wy * h;
+  steps.push({
+    t: xs.length + 1,
+    text: '只用最後一個狀態做預測（many-to-one）；前面幾步的輸出直接忽略。',
+    eq: `ŷ = w_y · h₄ = ${wy} · ${f(h)} = ${f(yhat)}`,
+  });
+  return { id: p.id, days: p.days, xs, hs: hs.map(f), yhat: f(yhat), steps };
+});
+
+const N = 4;
+const X0 = 80;
+const DX = 135;
+const cx = (i: number) => X0 + i * DX;
+---
+
+<DemoFrame
+  title="demo · 把 RNN 攤開：同一個 cell，一天一天往下傳"
+  caption="每一格是同一個 cell、同一組權重（w_x、w_h、b），只是在不同時間點重複使用；所以序列再長，參數數量都不變。橘色箭頭上的數字是傳給下一步的隱藏狀態 h，也就是 RNN 的「記憶」。"
+  interactive
+>
+  <div data-rnn data-runs={JSON.stringify(runs)}>
+    <div class="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="輸入序列">
+      <span class="font-mono text-xs text-fg-muted">輸入序列：</span>
+      {
+        presets.map((p, i) => (
+          <button type="button" class="demo-btn" data-preset={i} aria-pressed={i === 1 ? 'true' : 'false'}>
+            {p.label}
+          </button>
+        ))
+      }
+    </div>
+
+    <svg viewBox="0 0 600 230" class="plot" role="img" aria-label="展開成四個時間步的 RNN">
+      <defs>
+        <marker id="rnn-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" class="rnn-arrowhead"></path>
+        </marker>
+      </defs>
+      {
+        Array.from({ length: N }, (_, i) => (
+          <g data-cell={i + 1}>
+            <line class="rnn-in" x1={cx(i)} x2={cx(i)} y1={178} y2={140} marker-end="url(#rnn-arrow)" />
+            <circle class="rnn-x" cx={cx(i)} cy={196} r="17" />
+            <text class="label" x={cx(i)} y={201} text-anchor="middle" data-x={i} />
+            <rect class="rnn-cell" x={cx(i) - 38} y={98} width="76" height="40" rx="7" />
+            <text class="tick" x={cx(i)} y={122} text-anchor="middle">
+              w_x, w_h
+            </text>
+            <text class="tick" x={cx(i)} y={226} text-anchor="middle">
+              第 {i + 1} 天
+            </text>
+            {i < N - 1 && (
+              <g>
+                <line class="rnn-h" x1={cx(i) + 40} x2={cx(i + 1) - 42} y1={118} y2={118} marker-end="url(#rnn-arrow)" />
+                <text class="rnn-hv" x={(cx(i) + cx(i + 1)) / 2} y={110} text-anchor="middle" data-h={i} />
+              </g>
+            )}
+          </g>
+        ))
+      }
+      <line class="rnn-h" x1={20} x2={cx(0) - 42} y1={118} y2={118} marker-end="url(#rnn-arrow)" />
+      <text class="rnn-hv rnn-h0" x={22} y={96}>h₀</text>
+      <text class="rnn-hv rnn-h0" x={22} y={110}>0</text>
+      <g data-cell={N + 1}>
+        <line class="rnn-in" x1={cx(N - 1)} x2={cx(N - 1)} y1={96} y2={58} marker-end="url(#rnn-arrow)" />
+        <circle class="rnn-y" cx={cx(N - 1)} cy={38} r="19" />
+        <text class="label math" x={cx(N - 1)} y={43} text-anchor="middle">ŷ</text>
+        <text class="rnn-hv" x={cx(N - 1) + 28} y={78} data-h={N - 1} />
+        <text class="rnn-yv" x={cx(N - 1) + 28} y={43} data-yhat />
+      </g>
+    </svg>
+
+    <div class="rnn-say">
+      <span data-role="text"></span>
+      <div class="rnn-eq" data-role="eq"></div>
+    </div>
+
+    <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex gap-2">
+        <button type="button" class="demo-btn" data-role="prev">← 上一步</button>
+        <button type="button" class="demo-btn" data-role="next">下一步 →</button>
+        <button type="button" class="demo-btn" data-role="reset">重來</button>
+      </div>
+      <div class="demo-readout">step <b data-role="i"></b> / {N + 1}</div>
+    </div>
+  </div>
+</DemoFrame>
+
+<style>
+  .rnn-cell {
+    fill: var(--bg-subtle);
+    stroke: var(--border);
+    stroke-width: 1.5;
+    transition:
+      fill 200ms ease-out,
+      stroke 200ms ease-out;
+  }
+  [data-on] .rnn-cell {
+    fill: color-mix(in srgb, var(--accent) 14%, var(--bg));
+    stroke: var(--accent);
+  }
+  [data-now] .rnn-cell {
+    stroke-width: 2.5;
+  }
+  .rnn-x {
+    fill: color-mix(in srgb, var(--fg-muted) 14%, var(--bg));
+    stroke: var(--border);
+  }
+  .rnn-y {
+    fill: var(--bg-subtle);
+    stroke: var(--border);
+  }
+  [data-on] .rnn-y {
+    fill: color-mix(in srgb, var(--accent) 14%, var(--bg));
+    stroke: var(--accent);
+  }
+  .rnn-in,
+  .rnn-h {
+    stroke: var(--border);
+    stroke-width: 1.5;
+  }
+  .rnn-h {
+    stroke: var(--warn);
+  }
+  .rnn-arrowhead {
+    fill: var(--fg-muted);
+  }
+  .rnn-hv,
+  .rnn-yv {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    fill: var(--warn);
+    transition: opacity 200ms ease-out;
+  }
+  .rnn-yv {
+    fill: var(--accent);
+  }
+  .rnn-h0 {
+    font-size: 11px;
+  }
+  .rnn-say {
+    margin-top: 0.5rem;
+    min-height: 4.25rem;
+    padding: 0.625rem 0.875rem;
+    border-radius: 0.5rem;
+    background: var(--bg-subtle);
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+  .rnn-eq {
+    margin-top: 0.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+  }
+</style>
+
+<script>
+  type Run = { days: string[]; hs: string[]; yhat: string; steps: { text: string; eq: string }[] };
+
+  document.querySelectorAll<HTMLElement>('[data-rnn]').forEach((root) => {
+    const runs: Run[] = JSON.parse(root.dataset.runs!);
+    const $ = (k: string) => root.querySelector<HTMLElement>(`[data-role="${k}"]`)!;
+    const presets = [...root.querySelectorAll<HTMLButtonElement>('[data-preset]')];
+    let run = 1;
+    let i = 0;
+    const last = runs[0].steps.length - 1;
+
+    function render() {
+      const r = runs[run];
+      root.querySelectorAll<SVGTextElement>('[data-x]').forEach((el) => {
+        el.textContent = r.days[+el.dataset.x!];
+      });
+      root.querySelectorAll<SVGTextElement>('[data-h]').forEach((el) => {
+        const k = +el.dataset.h!;
+        const x = el.getAttribute('x')!;
+        el.innerHTML = `<tspan x="${x}" dy="-14">h${'₁₂₃₄'[k]}</tspan><tspan x="${x}" dy="14">${r.hs[k]}</tspan>`;
+        el.style.opacity = i >= k + 1 ? '1' : '0';
+      });
+      const y = root.querySelector<SVGTextElement>('[data-yhat]')!;
+      y.textContent = r.yhat;
+      y.style.opacity = i === last ? '1' : '0';
+      root.querySelectorAll<SVGGElement>('[data-cell]').forEach((g) => {
+        const t = +g.dataset.cell!;
+        g.toggleAttribute('data-on', t <= i);
+        g.toggleAttribute('data-now', t === i);
+      });
+      $('text').textContent = r.steps[i].text;
+      $('eq').textContent = r.steps[i].eq;
+      $('i').textContent = String(i);
+      ($('prev') as HTMLButtonElement).disabled = i === 0;
+      ($('next') as HTMLButtonElement).disabled = i === last;
+    }
+
+    presets.forEach((b) =>
+      b.addEventListener('click', () => {
+        run = +b.dataset.preset!;
+        presets.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+        render();
+      }),
+    );
+    $('prev').addEventListener('click', () => {
+      i = Math.max(0, i - 1);
+      render();
+    });
+    $('next').addEventListener('click', () => {
+      i = Math.min(last, i + 1);
+      render();
+    });
+    $('reset').addEventListener('click', () => {
+      i = 0;
+      render();
+    });
+    render();
+  });
+</script>
