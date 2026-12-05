@@ -373,16 +373,35 @@ System Design Interview Vol.1          ██░░░░░░░░  2/12
 
 ## 7. 部署（Cloudflare）
 
-1. 推到 GitHub（public repo，見 §7.2）。
-2. Cloudflare Dashboard → **Workers & Pages** → Create → 連結 Git repo。
-   - Build command：`npm run build`；Output directory：`dist`
-   - 環境變數：`NODE_VERSION` 設為與本地相同的 LTS 版本
-   - 註：Cloudflare 近年建議新專案改用 Workers Static Assets，Pages 仍可正常使用。純靜態網站兩者都可以，建立專案時以 Dashboard 預設的流程為準。
-3. **Custom domains** 新增 `weilingchen.fyi` 與 `www.weilingchen.fyi`；DNS 在同一個帳號下，CNAME 與 SSL 會自動完成。
-4. 用 Redirect Rule 把 `www` 301 導到根網域。
-5. ✅ **Email Routing**：`hi@weilingchen.fyi` 已轉寄到個人信箱（2026-12-05 完成；catch-all 維持停用）。
-6. 開啟 **Web Analytics**。
-7. 網域已設定 2027-11-05 自動續約，確認付款方式有效即可。
+**架構**：Cloudflare Workers 靜態資源（Workers Static Assets）直接提供 `dist/`，沒有 Worker 程式、不用 Astro 的 Cloudflare adapter。設定在 [`wrangler.jsonc`](wrangler.jsonc)：
+
+| 設定 | 值 | 作用 |
+|---|---|---|
+| `assets.directory` | `./dist` | Astro + Pagefind 的 build 結果 |
+| `assets.not_found_handling` | `404-page` | 找不到的路徑回 `404.html`（狀態碼 404） |
+| `assets.html_handling` | `auto-trailing-slash` | `/notes/x` 307 導到 `/notes/x/` |
+| `routes` | `weilingchen.fyi`（`custom_domain: true`） | 部署時自動建立 DNS 紀錄與憑證 |
+| `previews` | `{}` | 非 main 分支產生 Preview 網址（需 Wrangler ≥ 4.135） |
+
+`public/_headers`：全站安全標頭（`nosniff`、`Referrer-Policy`、`Permissions-Policy`、`X-Frame-Options`）；`/_astro/*` 快取一年（檔名含 hash）；`/pagefind/*` 快取一小時。暫不加 CSP（KaTeX、giscus iframe、inline script 需要逐一列白名單，之後再評估）。
+
+**部署流程**：push 到 `main` → Workers Builds 執行 `npm run build` → `npx wrangler deploy`。其他分支執行 `npx wrangler preview`，產生 Preview 網址。Node 版本讀 `.node-version`，Wrangler 版本用 `package.json` 裡的。GitHub Actions 的 CI 另外跑 `wrangler deploy --dry-run` 檢查設定。
+
+**一次性設定（Dashboard）**
+
+1. **Workers & Pages** → **Create application** → **Import a repository** → 授權 GitHub，選 `personal-website`。
+   - Project name 必須是 `weilingchen-fyi`（與 `wrangler.jsonc` 的 `name` 相同）。
+   - Build command：`npm run build`；Deploy command：`npx wrangler deploy`；Non-production branch deploy command：`npx wrangler preview`。
+   - 不需要設定環境變數。
+2. 第一次部署會依 `routes` 綁定 `weilingchen.fyi`。若根網域已有 A / CNAME 紀錄會失敗，需先刪除；若 build token 權限不足，改在 Worker 的 **Settings → Domains & Routes** 手動加入。
+3. `www` 導向根網域：
+   - DNS 新增 `A` 紀錄 `www` → `192.0.2.0`，**Proxied**（佔位位址，請求不會真的送到那裡）。
+   - **Rules → Redirect Rules** → 範本「Redirect from WWW to root」，301，保留 query string。
+   - 靜態資源的 `_redirects` 不能依主機名稱導向，所以用 Redirect Rule。
+4. ✅ **Email Routing**：`hi@weilingchen.fyi` 已轉寄到個人信箱（2026-12-05 完成；catch-all 維持停用）。
+5. 開啟 **Web Analytics**（不用 cookie，不需要同意橫幅）。
+6. 網域已設定 2027-11-05 自動續約，確認付款方式有效即可。
+7. Preview 網址預設公開（有 `X-Robots-Tag: noindex`）。內容本來就公開，暫不加 Cloudflare Access。
 
 ### 7.1 讀者回饋：giscus 留言
 
@@ -475,6 +494,9 @@ draft: false
 | 2026-12-05 | 閱讀進度條用 CSS scroll-driven animation | 不用 JS；Firefox 等不支援的瀏覽器不顯示，不影響閱讀 |
 | 2026-12-05 | 鍵盤導覽 `j/k` 跳 h2、`[` `]` 換章 | 以段落為單位比逐行捲動實用；換章沿用上下篇連結 |
 | 2026-12-05 | 作業頁先設計、之後再實作；作業是 `kind: lab` 的筆記 | 跟講課排在同一系列，搜尋、RSS、標籤不用改 |
+| 2026-12-05 | 部署用 Workers Static Assets，不用 Pages、不用 adapter | Cloudflare 新專案的建議做法；純靜態不需要 Worker 程式 |
+| 2026-12-05 | `www` 用 Redirect Rule 導向根網域 | 靜態資源 `_redirects` 不支援依主機名稱導向；不為此寫 Worker 程式 |
+| 2026-12-05 | 暫不加 CSP | KaTeX、giscus、inline script 要逐一列白名單，風險高、效益低 |
 
 ## 10. 待決定事項
 

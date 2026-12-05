@@ -1,0 +1,19 @@
+// Cloudflare Workers static assets: serves the Astro build in ./dist (no Worker script).
+// Deployed by Workers Builds on push to main; other branches get a Preview URL (DESIGN.md §7).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "weilingchen-fyi",
+  "compatibility_date": "2026-12-05",
+  "assets": {
+    "directory": "./dist",
+    // Unknown paths get dist/404.html with a 404 status.
+    "not_found_handling": "404-page",
+    // /notes/x → /notes/x/ (Astro writes notes/x/index.html).
+    "html_handling": "auto-trailing-slash"
+  },
+  // Custom domain: Cloudflare creates the DNS record and certificate on deploy.
+  // www → apex is a Redirect Rule in the dashboard (static-asset _redirects can't match hosts).
+  "routes": [{ "pattern": "weilingchen.fyi", "custom_domain": true }],
+  // Per-branch Preview URLs; nothing differs from production for a static site.
+  "previews": {}
+}

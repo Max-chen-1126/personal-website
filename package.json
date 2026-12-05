@@ -37,6 +37,7 @@
     "pagefind": "^1.6.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
+    "wrangler": "^4.171.0",
     "yaml": "^2.9.1"
   }
 }

@@ -1,0 +1,15 @@
+# Cloudflare static-asset headers (copied to dist/_headers; not served itself).
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  X-Frame-Options: SAMEORIGIN
+
+# Hashed build output never changes under the same name.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Pagefind fragments are content-hashed too, but the entry files are not; keep them short.
+/pagefind/*
+  Cache-Control: public, max-age=3600

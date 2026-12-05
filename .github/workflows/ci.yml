@@ -33,3 +33,8 @@ jobs:
 
       - name: Search index exists
         run: test -f dist/pagefind/pagefind.js
+
+      - name: Cloudflare config is valid
+        run: npx wrangler deploy --dry-run
+        env:
+          WRANGLER_SEND_METRICS: 'false'
