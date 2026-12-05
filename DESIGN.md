@@ -25,39 +25,15 @@
 
 ---
 
-## 1. 對 Gemini 建議的評估
+## 1. 設計原則
 
-整體方向是對的（Astro + Tailwind + Content Collections + Pagefind + Cloudflare），以下是需要修正或補強的地方。
-
-| # | Gemini 的建議 | 問題 | 調整後 |
-|---|---|---|---|
-| 1 | `src/content/config.ts` | 這是 Astro 4 以前的寫法。Astro 5 起改用 Content Layer，設定檔是 `src/content.config.ts`，搭配 `glob()` loader。 | 用 `src/content.config.ts` + `glob()` loader。 |
-| 2 | 系列靠「資料夾」+ frontmatter `series` 欄位分組 | 同一個資訊存兩處，容易不一致；而且系列本身的資料（課程名稱、原始連結、講者、狀態、簡介）沒有地方放。 | 拆成兩個 collection：`series`（系列本身的資料）與 `notes`（章節）。章節用 `reference('series')` 指向系列，Astro 會在 build 時檢查引用是否存在。 |
-| 3 | 檔名 `01-intro.md` 直接當網址 | 之後要插入或調整章節順序，網址就跟著變，舊連結會壞。 | 順序寫在 frontmatter 的 `order`；網址用不含數字的 slug（檔名前綴的數字只用來讓編輯器排序，產生網址時去掉）。 |
-| 4 | 標題、導覽列都用 JetBrains Mono | 等寬字型沒有中文字形，中文標題會 fallback 到別的字型，同一行裡中英字寬和字重對不上，反而顯得凌亂。 | 等寬字只用在「metadata 層」：導覽列、日期、標籤、章節編號、程式碼、Quick Links。標題和內文用 sans。Geek 感來自細節，不需要整頁都是等寬字。 |
-| 5 | 以 Web Font 載入 Noto Sans TC | 完整的中文字型檔有好幾 MB，第一次載入很慢，字型換上來時版面也會跳動。 | 中文優先用系統字（macOS/iOS：PingFang TC；Windows：Microsoft JhengHei），Noto Sans TC 只當最後的 fallback。只自架 JetBrains Mono（woff2 可變字重，約 100KB），並且 preload。 |
-| 6 | 「暖紙白 `#FAFAFA`」 | `#FAFAFA` 是中性灰白，不是暖色，描述與色碼不符（不影響使用，只是要選定一個）。 | 見 §3.2 色彩 token，選定一個偏暖的白並驗證對比度。 |
-| 7 | 自己做複製按鈕、語言標籤 | 會重造輪子，而且要自己處理深淺色兩套語法高亮。 | 用 **Expressive Code**（`astro-expressive-code`）：內建複製按鈕、語言／檔名標籤、行號標示、diff 標示、深淺雙主題。 |
-| 8 | Mermaid「原生渲染」 | 在瀏覽器端執行的 mermaid 套件超過 1MB；要在 build 時渲染又需要 headless browser，在 Cloudflare 的建置環境不好跑。 | 延到 Phase 4（選配）。做法：只在有 Mermaid 區塊的頁面才 lazy-load。第一版先用圖片或 ASCII 圖代替。 |
-| 9 | Phase 3 用 45 分鐘做自動 OG 圖 | 用 satori 產生 OG 圖時要嵌入中文字型（又是字型檔過大的問題），還要調整版面，45 分鐘不夠。 | 先用一張全站共用的 OG 圖；自動產生 OG 圖延到 Phase 4。 |
-| 10 | 圖片放 `public/images/` | `public/` 底下的檔案不會經過最佳化（不轉 webp、不產生 srcset），而且圖片離筆記很遠，不好管理。 | 圖片和筆記放在同一個資料夾，用相對路徑引用，交給 Astro 的 `<Image>` 管線處理。 |
-| 11 | 沒有提到換頁時的流暢度 | 「交互流暢」最直接的感受來自換頁。 | 用瀏覽器原生的跨文件 View Transitions（只需 CSS `@view-transition`），加上 Astro 的 hover prefetch。不用 `<ClientRouter>`，因為它會讓深色模式腳本與 Pagefind 在換頁後必須重新初始化，容易出 bug。 |
-| 12 | Pagefind 搜尋 | 方向正確，但有兩個沒提到的地方：(a) 中文斷詞要求 `<html lang="zh-Hant">`；(b) Pagefind 在 build 之後才建索引，`astro dev` 時搜尋沒有資料。 | 加上 `lang` 屬性；本地要測搜尋時用 `npm run build && npm run preview`（或改用 `astro-pagefind` integration）。 |
-| 13 | 時程估算 | 整體偏樂觀，尤其是 Phase 2（內容模型 + 4 種頁面 + KaTeX + TOC）。 | 改為以「完成條件」驗收，不以時間驗收（見 §6）。 |
-| 14 | 遺漏的項目 | — | 補上：sitemap、`draft` 欄位、`updated` 日期、閱讀時間、系列進度（3/12）、標籤頁、404 頁、Cloudflare Web Analytics、`hi@weilingchen.fyi` 的 Email Routing、無障礙（skip link、focus ring、reduced motion）。 |
-
-**Gemini 做對、照單全收的部分**：Astro 的零 JS 預設、Content Collections 的型別校驗、行高約 1.75 與 65ch 左右的行寬、深色模式採用接近 GitHub Dark 的低對比配色、浮動 TOC 並在捲動時高亮目前章節、`Cmd/Ctrl + K` 開啟搜尋、系列上下篇導覽、KaTeX、個人資料集中在 `site.ts`。
-
-### 1.1 參考站 xavierforge.dev 觀察
-
-- 看起來是 Astro（從 `/_astro/` 資產路徑判斷），版型與 AstroPaper 主題很像：首頁依序是自我介紹、Find me on、Pinned Posts、依年份排列的文章列表。
-- 系列做法：開一篇「系列總覽文」，裡面列出各講，每篇文章再附上系列清單並以粗體標示當前篇。**系列不是一級概念**，只是靠文章互相連結。
-- 我們的差異化：把 Series 做成一級的資料模型，自動產生總覽頁、進度、上下篇，不用手動維護清單。
-
-### 1.2 從零開始 vs. Fork AstroPaper
-
-**決定：從零開始（最小的 Astro 專案），但參考 AstroPaper 的實作細節。**
-理由：本站的核心是「系列優先」的資料模型和自訂的視覺語言。Fork AstroPaper 雖然一開始很快，但它是以 posts 為中心設計的，要改成 series 結構、再換掉整套樣式，花的時間不會比從頭寫少，還會留下一堆用不到的程式碼。
+1. **系列是一級概念**：系列有自己的資料（來源、狀態、章節數），總覽頁、進度、上下篇都由資料自動產生，不手動維護清單。
+2. **內容就是 Markdown**：筆記用 Markdown / MDX 撰寫，需要豐富呈現時使用共用元件（§3.5），不為單篇手寫 HTML。
+3. **預設零 JS**：頁面是純靜態 HTML；只有真正需要互動的地方才載入 script，而且捲到才載入。
+4. **Geek 感來自細節**：等寬字只用在 metadata 層（導覽、日期、標籤、章節編號、程式碼），標題與內文用 sans，中英混排才整齊。
+5. **網址永久有效**：網址不含章節編號，調整順序或搬動檔案不會讓舊連結失效。
+6. **首次載入要快**：中文用系統字、只自架一套等寬字；圖片與筆記放在一起，交給 Astro 的圖片管線最佳化。
+7. **從零開始，不 fork 主題**：系列優先的資料模型與自訂視覺是本站核心，套用以 posts 為中心的現成主題反而要大改。
 
 ---
 
@@ -280,7 +256,7 @@ export const SITE = {
 ```
 
 - `href` 是空字串的連結**不會顯示**。要新增平台（X、Threads、Resume）就在陣列多加一行。
-- Email 用 `hi@weilingchen.fyi` 而不是直接放個人 Gmail：repo 和網站都是公開的，網頁上的信箱會被爬蟲收集；轉寄地址日後也可以隨時換掉或關閉。**上線前要先完成 §7 的 Email Routing 設定，否則這個連結寄出的信會退回。**
+- Email 用 `hi@weilingchen.fyi` 而不是直接放個人 Gmail：網頁上的信箱容易被爬蟲收集，轉寄地址日後也可以隨時更換或關閉。轉寄已由 Cloudflare Email Routing 設定完成（§7）。
 
 ---
 
@@ -373,7 +349,7 @@ System Design Interview Vol.1          ██░░░░░░░░  2/12
    - 註：Cloudflare 近年建議新專案改用 Workers Static Assets，Pages 仍可正常使用。純靜態網站兩者都可以，建立專案時以 Dashboard 預設的流程為準。
 3. **Custom domains** 新增 `weilingchen.fyi` 與 `www.weilingchen.fyi`；DNS 在同一個帳號下，CNAME 與 SSL 會自動完成。
 4. 用 Redirect Rule 把 `www` 301 導到根網域。
-5. **Email Routing**：`hi@weilingchen.fyi` 轉寄到個人信箱，免費（首頁的 Email 連結依賴這一步）。
+5. ✅ **Email Routing**：`hi@weilingchen.fyi` 已轉寄到個人信箱（2026-12-05 完成；catch-all 維持停用）。
 6. 開啟 **Web Analytics**。
 7. 網域已設定 2027-11-05 自動續約，確認付款方式有效即可。
 
