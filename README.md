@@ -8,7 +8,7 @@ Max 的個人網站：簡短的自我介紹，加上公開課與讀書的系列�
 
 ## 狀態
 
-Phase 1（骨架與設計系統）、Phase 2（內容模型與閱讀體驗）、Phase 3（搜尋、RSS、SEO、標籤、留言、CI）已完成，第一個系列是 MIT 6.S191。下一步是 Phase 4（部署到 Cloudflare 與綁定網域）。進度見 [DESIGN.md §6](DESIGN.md#6-開發階段以完成條件驗收)。
+Phase 1（骨架與設計系統）、Phase 2（內容模型與閱讀體驗）、Phase 3（搜尋、RSS、SEO、標籤、留言、CI）已完成，網站已部署到 [weilingchen.fyi](https://weilingchen.fyi)（Cloudflare Workers）。第一個系列是 MIT 6.S191。進度見 [DESIGN.md §6](DESIGN.md#6-開發階段以完成條件驗收)。
 
 ## 技術棧
 

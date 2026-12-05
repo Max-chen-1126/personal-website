@@ -331,7 +331,7 @@ System Design Interview Vol.1          ██░░░░░░░░  2/12
 - [x] `ThemeToggle`（三態）
 - [x] 跨文件 View Transitions + prefetch
 - [x] 首頁（介紹 + Quick Links + 系列／最近更新的佔位）、404 頁、favicon
-- [ ] Lighthouse 實測（部署後在正式網址跑）
+- [x] Lighthouse 實測（2026-12-05，PageSpeed Insights，正式網址）：首頁行動版與桌面版四項皆 100；筆記頁效能 100、最佳做法 100、SEO 100，無障礙 96 → 修正示範按鈕對比後重測（見 Phase 4）
 - **完成條件**：切換主題、重新整理、換頁都不會閃爍；Lighthouse 四項分數 ≥ 95。
 
 ### Phase 2 — 內容模型與閱讀體驗
@@ -353,12 +353,21 @@ System Design Interview Vol.1          ██░░░░░░░░  2/12
 - [x] 標籤頁 `/tags/`、`/tags/[tag]/`，`site.ts` 的 `nav` 加回 tags
 - [x] giscus 留言（捲到附近才載入、跟著主題切換）+「在 GitHub 上建議修改」連結；已設定 `categoryId`（§7.1）
 - [x] GitHub Actions：`npm ci` → `astro check` → build → 確認 Pagefind 索引存在；Node 版本讀 `.node-version`
-- [ ] 上線後用 opengraph.xyz 之類的工具確認分享卡片（Phase 4 部署後）
+- [x] 上線後用 opengraph.xyz 確認分享卡片：0 錯誤，圖片 1200×630；分享標題去掉 ` · weilingchen.fyi` 後綴（`og:site_name` 已顯示網域）
 - **完成條件**：搜尋中文關鍵字能找到內容；在 opengraph.xyz 之類的工具預覽分享卡片正常。
 
 ### Phase 4 — 部署與網域
 
 見 §7。**完成條件**：`https://weilingchen.fyi` 可以連上，`www` 會導向根網域，push 到 `main` 會自動部署，PR 會產生預覽網址。
+
+- [x] Workers Builds 連結 GitHub，push 到 `main` 自動部署（2026-12-05）
+- [x] `weilingchen.fyi` 自訂網域、HTTPS；路徑、尾斜線導向、404、RSS、sitemap、搜尋索引、安全與快取標頭都在正式網址確認過
+- [ ] `www` 導向根網域：DNS 還沒有 `www` 紀錄（§7 第 3 步）
+- [ ] SSL/TLS → Edge Certificates 開啟 **Always Use HTTPS**（目前 `http://` 直接回 200）
+- [ ] 第一個 PR 確認 Preview 網址（Worker 的 workers.dev 目前是 Disabled，需確認是否影響 Preview）
+- [x] Lighthouse（PageSpeed Insights）：見 Phase 2；筆記頁的對比問題（示範按鈕選取狀態 4.45:1）已把底色從 12% 調到 8%（4.69:1）
+
+**量測注意**：本機 `npx lighthouse`（Chrome 154 headless）會多出一支 153 KB、看起來來自同網域的 script，桌面版分數因此掉到 65–70；直接用 curl 請求同一網址是 404，瀏覽器實際載入也沒有它，所以是本機 Chrome 的問題，不是網站的。效能分數以 PageSpeed Insights 為準。
 
 ### Phase 5 — 選配增強（上線後依需求再做）
 
@@ -497,6 +506,7 @@ draft: false
 | 2026-12-05 | 部署用 Workers Static Assets，不用 Pages、不用 adapter | Cloudflare 新專案的建議做法；純靜態不需要 Worker 程式 |
 | 2026-12-05 | `www` 用 Redirect Rule 導向根網域 | 靜態資源 `_redirects` 不支援依主機名稱導向；不為此寫 Worker 程式 |
 | 2026-12-05 | 暫不加 CSP | KaTeX、giscus、inline script 要逐一列白名單，風險高、效益低 |
+| 2026-12-05 | 分享標題（og/twitter）不加站名後綴 | `og:site_name` 已顯示網域；原標題 62 字元會被 X、LinkedIn 截斷 |
 
 ## 10. 待決定事項
 

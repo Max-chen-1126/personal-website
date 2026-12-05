@@ -238,7 +238,7 @@
 }
 .demo-btn[aria-pressed='true'] {
   border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 12%, var(--bg));
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg));
   color: var(--accent);
 }
 .demo-readout {
