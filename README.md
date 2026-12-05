@@ -8,11 +8,11 @@ Max 的個人網站：簡短的自我介紹，加上公開課與讀書的系列�
 
 ## 狀態
 
-規劃完成，尚未開始實作。目前在 Phase 1（專案骨架與設計系統），進度見 [DESIGN.md §6](DESIGN.md#6-開發階段以完成條件驗收)。
+Phase 1（專案骨架與設計系統）已完成，下一步是 Phase 2（內容模型與閱讀體驗）。進度見 [DESIGN.md §6](DESIGN.md#6-開發階段以完成條件驗收)。
 
 ## 技術棧
 
-- [Astro](https://astro.build)（純靜態輸出）+ TypeScript
+- [Astro 7](https://astro.build)（純靜態輸出）+ TypeScript
 - Tailwind CSS v4 + Typography
 - Expressive Code（程式碼）、KaTeX（數學）、Pagefind（全站搜尋）
 - giscus（留言，存在本 repo 的 GitHub Discussions）
@@ -30,13 +30,14 @@ src/content/
 
 ## 本地開發
 
-> 以下指令在 Phase 1 建立專案後才可使用。
+需要 Node.js 22 以上。
 
 ```bash
 npm install
 npm run dev        # http://localhost:4321
 npm run build      # 輸出到 dist/
 npm run preview    # 預覽 build 結果（搜尋功能只在這裡可用）
+npm run check      # TypeScript / Astro 型別檢查
 ```
 
 ## 注意事項

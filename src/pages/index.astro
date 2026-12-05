@@ -1,0 +1,47 @@
+---
+import { Image } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import QuickLinks from '../components/QuickLinks.astro';
+import { SITE } from '../config/site';
+import avatar from '../assets/avatar.jpg';
+---
+
+<BaseLayout>
+  <section class="flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-8">
+    <Image
+      src={avatar}
+      alt={SITE.author}
+      width={96}
+      height={96}
+      densities={[1, 2]}
+      loading="eager"
+      fetchpriority="high"
+      class="size-20 shrink-0 rounded-full border border-border object-cover sm:size-24"
+    />
+    <div class="flex flex-col gap-4">
+      <h1 class="text-2xl leading-snug font-semibold tracking-tight text-balance sm:text-[1.7rem]">
+        {SITE.intro}
+      </h1>
+      <p class="text-fg-muted">{SITE.bio}</p>
+      <QuickLinks />
+    </div>
+  </section>
+
+  <section class="mt-20" aria-labelledby="series-heading">
+    <h2 id="series-heading" class="font-mono text-sm tracking-wide text-fg-muted">
+      <span class="text-accent">##</span> 進行中的系列
+    </h2>
+    <p class="mt-4 border-l-2 border-border pl-4 font-mono text-sm text-fg-muted">
+      // 第一個系列整理中，敬請期待。
+    </p>
+  </section>
+
+  <section class="mt-14" aria-labelledby="recent-heading">
+    <h2 id="recent-heading" class="font-mono text-sm tracking-wide text-fg-muted">
+      <span class="text-accent">##</span> 最近更新
+    </h2>
+    <p class="mt-4 border-l-2 border-border pl-4 font-mono text-sm text-fg-muted">
+      // 尚無筆記。
+    </p>
+  </section>
+</BaseLayout>

@@ -41,7 +41,7 @@
 
 | 範疇 | 選擇 | 備註 |
 |---|---|---|
-| 框架 | Astro（初始化時用最新穩定版） | 純靜態輸出（`output: 'static'`） |
+| 框架 | Astro 7 | 純靜態輸出（`output: 'static'`） |
 | 語言 | TypeScript（strict） | `astro check` 放進 CI |
 | 樣式 | Tailwind CSS v4 + `@tailwindcss/typography` | v4 透過 `@tailwindcss/vite` 安裝，設定寫在 CSS 的 `@theme`；用 `@plugin "@tailwindcss/typography"` 載入 |
 | 內容 | Content Layer（`glob()` loader）+ Markdown/MDX | MDX 用於需要嵌入元件的文章 |
@@ -237,23 +237,18 @@ export const collections = { series, notes };
 
 ### 4.4 個人設定（`src/config/site.ts`）
 
-```ts
-export const SITE = {
-  url: 'https://weilingchen.fyi',
-  title: 'weilingchen.fyi',   // 站名直接用網域，簡短好記；頁首以等寬字顯示
-  author: 'Max',
-  intro: "Hi 👋, I'm Max — a SWE & consultant from Taiwan, currently building Generative AI projects.",
-  bio: '目前一邊接案、一邊攻讀碩士。這裡整理我的學習筆記與實作紀錄，主題涵蓋 Cloud / AI / Dev。',
-  avatar: 'src/assets/avatar.jpg',
-  lang: 'zh-Hant',
-  links: [
-    { label: 'GitHub',   href: 'https://github.com/Max-chen-1126' },
-    { label: 'LinkedIn', href: 'https://www.linkedin.com/in/maxchen1126/' },
-    { label: 'Email',    href: 'mailto:hi@weilingchen.fyi' },  // 經 Email Routing 轉寄到個人信箱
-    { label: 'RSS',      href: '/rss.xml' },
-  ],
-} as const;
-```
+所有個人資料集中在 [`src/config/site.ts`](src/config/site.ts)，改這一個檔案全站同步：
+
+| 欄位 | 用途 |
+|---|---|
+| `title` | 站名，直接用網域 `weilingchen.fyi`；頁首以 `~/weilingchen.fyi` 等寬字顯示 |
+| `description` | 預設的 meta description |
+| `author`、`intro`、`bio` | 首頁介紹（`intro` 是大標，`bio` 是副文） |
+| `links` | Quick Links（GitHub、LinkedIn、`mailto:hi@weilingchen.fyi`、RSS） |
+| `nav` | 頁首導覽（series、tags） |
+| `repo` | 頁尾 source 連結、之後的「在 GitHub 上建議修改」 |
+
+頭像是 `src/assets/avatar.jpg`，由首頁直接 import，經 Astro 圖片管線轉成 96px webp（1x / 2x）。
 
 - `href` 是空字串的連結**不會顯示**。要新增平台（X、Threads、Resume）就在陣列多加一行。
 - Email 用 `hi@weilingchen.fyi` 而不是直接放個人 Gmail：網頁上的信箱容易被爬蟲收集，轉寄地址日後也可以隨時更換或關閉。轉寄已由 Cloudflare Email Routing 設定完成（§7）。
@@ -299,11 +294,13 @@ System Design Interview Vol.1          ██░░░░░░░░  2/12
 
 ### Phase 1 — 骨架與設計系統
 
-- [ ] `npm create astro@latest`（minimal、TypeScript strict）
-- [ ] Tailwind v4 + typography、design tokens（§3.2）、字型（§3.1）
-- [ ] `BaseLayout`：`<html lang="zh-Hant">`、防閃爍主題腳本、頁首、頁尾、skip link
-- [ ] `ThemeToggle`（三態）
-- [ ] 跨文件 View Transitions + prefetch
+- [x] `npm create astro@latest`（minimal、TypeScript strict）
+- [x] Tailwind v4 + typography、design tokens（§3.2）、字型（§3.1）
+- [x] `BaseLayout`：`<html lang="zh-Hant">`、防閃爍主題腳本、頁首、頁尾、skip link
+- [x] `ThemeToggle`（三態）
+- [x] 跨文件 View Transitions + prefetch
+- [x] 首頁（介紹 + Quick Links + 系列／最近更新的佔位）、404 頁、favicon
+- [ ] Lighthouse 實測（部署後在正式網址跑）
 - **完成條件**：切換主題、重新整理、換頁都不會閃爍；Lighthouse 四項分數 ≥ 95。
 
 ### Phase 2 — 內容模型與閱讀體驗

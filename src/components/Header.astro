@@ -1,0 +1,35 @@
+---
+import { SITE } from '../config/site';
+import ThemeToggle from './ThemeToggle.astro';
+
+const path = Astro.url.pathname;
+const isActive = (href: string) => path === href || path.startsWith(href);
+---
+
+<header class="site-header border-b border-border">
+  <div class="mx-auto flex h-14 max-w-3xl items-center justify-between gap-4 px-5 font-mono text-sm">
+    <a href="/" class="group flex items-baseline gap-0.5 font-medium tracking-tight text-fg">
+      <span class="text-fg-muted transition-colors group-hover:text-accent">~/</span>{SITE.title}
+    </a>
+    <nav aria-label="主要導覽" class="flex items-center gap-1">
+      {
+        SITE.nav.map((item) => (
+          <a
+            href={item.href}
+            aria-current={isActive(item.href) ? 'page' : undefined}
+            class="rounded-md px-2.5 py-1.5 text-fg-muted transition-colors hover:bg-bg-subtle hover:text-fg aria-[current=page]:text-accent"
+          >
+            {item.label}
+          </a>
+        ))
+      }
+      <ThemeToggle />
+    </nav>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    view-transition-name: site-header;
+  }
+</style>
