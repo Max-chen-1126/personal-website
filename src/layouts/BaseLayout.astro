@@ -31,7 +31,7 @@ const pageTitle = title ? `${title} · ${SITE.title}` : SITE.title;
     <meta name="theme-color" content="#fbfaf8" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)" />
 
-    <SEO title={pageTitle} description={description} article={article} />
+    <SEO title={pageTitle} shareTitle={title ?? SITE.title} description={description} article={article} />
 
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preload" href={monoLatin} as="font" type="font/woff2" crossorigin />
