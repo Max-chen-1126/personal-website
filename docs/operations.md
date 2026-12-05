@@ -8,4 +8,4 @@ Human runbook for settings that live in Cloudflare, not in this repo. Config tha
 - **Web Analytics** on (no cookies). Domain auto-renews 2027-11-05.
 - **Push didn't deploy**: Worker → Settings → Builds. If it says "disconnected from your Git account", open Manage, check the "Cloudflare Workers and Pages" GitHub App can see the repo, Disconnect/Connect, push again.
 - **Performance**: trust PageSpeed Insights; local headless Lighthouse counts a phantom 153 KB script.
-- **Open**: confirm Preview URLs on the first PR (workers.dev is currently Disabled).
+- **Preview URLs** (`*-weilingchen-fyi.<account>.workers.dev`) work since PR #1. They sit behind a Cloudflare Access app "Cloudflare Workers Preview URLs" (Worker → Settings → Worker Access: *Previews only*, allow Cloudflare account members). Production stays public.
