@@ -10,9 +10,12 @@ import Footer from '../components/Footer.astro';
 interface Props {
   title?: string;
   description?: string;
+  /** 'wide' lets a page lay out its own columns (e.g. article + TOC). */
+  width?: 'default' | 'wide';
+  ogType?: 'website' | 'article';
 }
 
-const { title, description = SITE.description } = Astro.props;
+const { title, description = SITE.description, width = 'default', ogType = 'website' } = Astro.props;
 const pageTitle = title ? `${title} · ${SITE.title}` : SITE.title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
@@ -31,7 +34,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta name="description" content={description} />
     <meta name="author" content={SITE.author} />
     <link rel="canonical" href={canonical} />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content={SITE.title} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
@@ -40,6 +43,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preload" href={monoLatin} as="font" type="font/woff2" crossorigin />
     <meta name="generator" content={Astro.generator} />
+    <slot name="head" />
   </head>
   <body class="flex min-h-dvh flex-col">
     <a
@@ -49,7 +53,13 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
       跳到主要內容
     </a>
     <Header />
-    <main id="main" class="mx-auto w-full max-w-3xl flex-1 px-5 pt-14 md:pt-20">
+    <main
+      id="main"
+      class:list={[
+        'mx-auto w-full flex-1 px-5 pt-14 md:pt-20',
+        width === 'wide' ? 'max-w-[84rem]' : 'max-w-3xl',
+      ]}
+    >
       <slot />
     </main>
     <Footer />

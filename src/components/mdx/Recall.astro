@@ -1,0 +1,67 @@
+---
+// Self-check card: question visible, answer revealed on demand.
+interface Props {
+  q: string;
+}
+const { q } = Astro.props;
+---
+
+<details class="recall not-prose">
+  <summary>
+    <span class="recall-q">{q}</span>
+    <span class="recall-hint" aria-hidden="true">show</span>
+  </summary>
+  <div class="recall-a prose prose-site">
+    <slot />
+  </div>
+</details>
+
+<style>
+  .recall {
+    border-bottom: 1px solid var(--border);
+  }
+  .recall:first-of-type {
+    border-top: 1px solid var(--border);
+  }
+  summary {
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.875rem 0.25rem;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary:hover .recall-hint {
+    color: var(--accent);
+  }
+  .recall-q::before {
+    content: 'Q.';
+    font-family: var(--font-mono);
+    font-size: 0.8em;
+    color: var(--accent);
+    margin-right: 0.6em;
+  }
+  .recall-hint {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--fg-muted);
+  }
+  .recall[open] .recall-hint {
+    visibility: hidden;
+  }
+  .recall-a {
+    padding: 0 0.25rem 1rem 2.1rem;
+    color: var(--fg-muted);
+  }
+  .recall-a :global(> :first-child) {
+    margin-top: 0;
+  }
+  .recall-a :global(> :last-child) {
+    margin-bottom: 0;
+  }
+</style>

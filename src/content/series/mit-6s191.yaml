@@ -1,0 +1,25 @@
+title: MIT 6.S191 Introduction to Deep Learning（2026）
+shortTitle: MIT 6.S191
+description: MIT 的深度學習入門公開課。從單一神經元、反向傳播一路到序列模型、生成模型、強化學習與大規模訓練，逐講整理成中文筆記。
+kind: course
+status: ongoing
+source:
+  name: MIT 6.S191
+  url: https://introtodeeplearning.com
+  author: Alexander Amini, Ava Amini
+links:
+  - label: 課程官網
+    href: https://introtodeeplearning.com
+  - label: 2026 影片播放清單
+    href: https://www.youtube.com/playlist?list=PLtBw6njQRU-rwp5__7C0oIVt26ZgjG9NI
+outline:
+  - { order: 1, title: 深度學習基礎 }
+  - { order: 2, title: 深度序列模型 }
+  - { order: 3, title: 深度電腦視覺 }
+  - { order: 4, title: 深度生成模型 }
+  - { order: 5, title: 深度強化學習 }
+  - { order: 6, title: New Frontiers }
+  - { order: 7, title: The Three Laws of AI }
+  - { order: 8, title: AI for Science }
+  - { order: 9, title: 大規模平行訓練 }
+startedAt: 2026-11-27

@@ -1,0 +1,126 @@
+---
+import DemoFrame from '../mdx/DemoFrame.astro';
+
+const nodes = {
+  data: { n: '01', t: '輸入與標記', d: '兩個特徵：上課次數、專題時數；標記是是否通過。' },
+  forward: { n: '02', t: '前向傳播', d: '每層先加權和、再經 activation，輸出通過機率。' },
+  loss: { n: '03', t: '損失函數', d: '用交叉熵比較預測機率與實際標記，得到一個數。' },
+  backprop: { n: '04', t: '反向傳播', d: '從損失出發，以鏈鎖律算出每個參數的梯度。' },
+  optim: { n: '05', t: '最佳化器', d: '用梯度與學習率更新權重，下一批改用新權重預測。' },
+  valid: { n: '06', t: '驗證與模型選擇', d: '定期比較 checkpoint 的驗證損失，保留能泛化的權重。' },
+};
+type Key = keyof typeof nodes;
+
+// Static strings authored here (no user input), so set:html is safe.
+const card = (k: Key) =>
+  `<div class="n">${nodes[k].n}</div><div class="t">${nodes[k].t}</div><div class="d">${nodes[k].d}</div>`;
+
+// Mobile reading order: the training loop, then the side branch.
+const sequence: { k: Key; next?: string }[] = [
+  { k: 'data', next: '取出特徵' },
+  { k: 'forward', next: '比較預測與標記' },
+  { k: 'loss', next: '對損失微分' },
+  { k: 'backprop', next: '傳回梯度' },
+  { k: 'optim', next: '定期評估' },
+  { k: 'valid' },
+];
+---
+
+<DemoFrame
+  title="fig · 一輪訓練的資料流"
+  caption="01 → 05 是每個 mini-batch 都會跑的訓練迴圈：最佳化器更新完權重，下一批資料又回到前向傳播。06 不參與更新，只定期檢查模型能否泛化。"
+>
+  <!-- Desktop: 2 × 3 loop -->
+  <div class="loop hidden sm:grid">
+    <div class="node" style="grid-area: a"><Fragment set:html={card('data')} /></div>
+    <div class="arrow h" style="grid-area: ab">取出特徵 →</div>
+    <div class="node" style="grid-area: b"><Fragment set:html={card('forward')} /></div>
+    <div class="arrow h" style="grid-area: bc">比較預測與標記 →</div>
+    <div class="node" style="grid-area: c"><Fragment set:html={card('loss')} /></div>
+
+    <div class="arrow v hot" style="grid-area: eb">↑ 下一個 mini-batch</div>
+    <div class="arrow v" style="grid-area: cd">↓ 對損失微分</div>
+
+    <div class="node muted" style="grid-area: f"><Fragment set:html={card('valid')} /></div>
+    <div class="arrow h" style="grid-area: fe">← 定期評估</div>
+    <div class="node hot" style="grid-area: e"><Fragment set:html={card('optim')} /></div>
+    <div class="arrow h" style="grid-area: ed">← 傳回梯度</div>
+    <div class="node" style="grid-area: d"><Fragment set:html={card('backprop')} /></div>
+  </div>
+
+  <!-- Mobile: vertical sequence -->
+  <ol class="flex flex-col sm:hidden">
+    {
+      sequence.map((s) => (
+        <li>
+          <div class:list={['node', { hot: s.k === 'optim', muted: s.k === 'valid' }]}>
+            <Fragment set:html={card(s.k)} />
+          </div>
+          {s.k === 'optim' && <div class="arrow v hot pt-1.5">↻ 下一個 mini-batch 回到 02</div>}
+          {s.next && <div class="arrow v py-1.5">↓ {s.next}</div>}
+        </li>
+      ))
+    }
+  </ol>
+</DemoFrame>
+
+<style>
+  .loop {
+    grid-template-columns: 1fr auto 1fr auto 1fr;
+    grid-template-rows: auto 2.25rem auto;
+    grid-template-areas:
+      'a ab b bc c'
+      '. . eb . cd'
+      'f fe e ed d';
+    align-items: stretch;
+  }
+  .node {
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    padding: 0.625rem 0.75rem;
+    background: var(--bg);
+  }
+  .node.hot {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 7%, var(--bg));
+  }
+  .node.muted {
+    border-style: dashed;
+  }
+  .node :global(.n) {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    color: var(--accent);
+  }
+  .node :global(.t) {
+    font-weight: 600;
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  .node :global(.d) {
+    margin-top: 0.125rem;
+    font-size: 0.75rem;
+    line-height: 1.6;
+    color: var(--fg-muted);
+  }
+  .arrow {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    color: var(--fg-muted);
+    white-space: nowrap;
+  }
+  .arrow.h {
+    align-self: center;
+    padding-inline: 0.5rem;
+    max-width: 6.5rem;
+    white-space: normal;
+    text-align: center;
+  }
+  .arrow.v {
+    align-self: center;
+    justify-self: center;
+  }
+  .arrow.hot {
+    color: var(--accent);
+  }
+</style>

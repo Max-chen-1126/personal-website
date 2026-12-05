@@ -1,0 +1,152 @@
+---
+import 'katex/dist/katex.min.css';
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Toc from '../../components/Toc.astro';
+import SeriesNav from '../../components/SeriesNav.astro';
+import ChapterList from '../../components/ChapterList.astro';
+import {
+  formatDate,
+  getPublishedNotes,
+  getSeriesNotes,
+  getSeriesOf,
+  pad2,
+  readingMinutes,
+  seriesUrl,
+  totalChapters,
+  type Note,
+} from '../../utils/content';
+
+export async function getStaticPaths() {
+  const notes = await getPublishedNotes();
+  return notes.map((note) => ({ params: { id: note.id }, props: { note } }));
+}
+
+interface Props {
+  note: Note;
+}
+
+const { note } = Astro.props;
+const { data } = note;
+Astro.locals.video = data.video; // consumed by <Timestamp>
+const { Content, headings } = await render(note);
+
+const series = await getSeriesOf(note);
+const siblings = series ? await getSeriesNotes(series.id) : [];
+const idx = siblings.findIndex((n) => n.id === note.id);
+const prev = idx > 0 ? siblings[idx - 1] : undefined;
+const next = idx >= 0 && idx < siblings.length - 1 ? siblings[idx + 1] : undefined;
+const total = series ? totalChapters(series, siblings) : 0;
+const minutes = readingMinutes(note.body);
+const pageTitle = series
+  ? `${series.data.shortTitle ?? series.data.title} L${data.order} · ${data.title}`
+  : data.title;
+---
+
+<BaseLayout title={pageTitle} description={data.description} width="wide" ogType="article">
+  <div class="grid gap-x-12 xl:grid-cols-[minmax(0,1fr)_42rem_minmax(0,1fr)]">
+    <article class="mx-auto w-full max-w-[42rem] min-w-0 xl:col-start-2">
+      <header class="mb-10">
+        {
+          series && (
+            <a
+              href={seriesUrl(series)}
+              class="font-mono text-xs text-fg-muted transition-colors hover:text-accent"
+            >
+              {series.data.shortTitle ?? series.data.title}
+              <span class="text-accent"> / {pad2(data.order ?? 0)}</span>
+              <span> of {pad2(total)}</span>
+            </a>
+          )
+        }
+        <h1 class="mt-3 text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl">
+          {data.title}
+        </h1>
+        <p class="mt-4 text-lg leading-relaxed text-fg-muted">{data.description}</p>
+
+        <div class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs text-fg-muted">
+          <time datetime={data.date.toISOString()}>{formatDate(data.date)}</time>
+          {
+            data.updated && (
+              <span>
+                updated <time datetime={data.updated.toISOString()}>{formatDate(data.updated)}</time>
+              </span>
+            )
+          }
+          <span>{minutes} min read</span>
+          {
+            data.video && (
+              <a href={data.video} class="res" rel="noopener" target="_blank">
+                ▶ video
+              </a>
+            )
+          }
+          {
+            data.slides && (
+              <a href={data.slides} class="res" rel="noopener" target="_blank">
+                slides ↗
+              </a>
+            )
+          }
+        </div>
+      </header>
+
+      <div class="mb-10 xl:hidden">
+        <Toc headings={headings} variant="inline" />
+      </div>
+
+      <div class="prose prose-site">
+        <Content />
+      </div>
+
+      <footer class="mt-16 flex flex-col gap-10">
+        {
+          data.tags.length > 0 && (
+            <ul class="flex flex-wrap gap-2 font-mono text-xs text-fg-muted" aria-label="標籤">
+              {data.tags.map((t) => (
+                <li class="rounded-md border border-border px-2 py-0.5">#{t}</li>
+              ))}
+            </ul>
+          )
+        }
+
+        <SeriesNav prev={prev} next={next} />
+
+        {
+          series && (
+            <details class="group">
+              <summary class="cursor-pointer font-mono text-xs text-fg-muted transition-colors hover:text-accent">
+                <span class="inline-block transition-transform group-open:rotate-90">›</span>
+                本系列全部章節（{siblings.length}/{total}）
+              </summary>
+              <div class="mt-4">
+                <ChapterList series={series} notes={siblings} currentId={note.id} />
+              </div>
+            </details>
+          )
+        }
+      </footer>
+    </article>
+
+    <aside class="hidden xl:col-start-3 xl:block">
+      <div class="sticky top-10 max-h-[calc(100dvh-5rem)] overflow-y-auto">
+        <Toc headings={headings} variant="aside" />
+      </div>
+    </aside>
+  </div>
+</BaseLayout>
+
+<style>
+  .res {
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 0.05rem 0.6rem;
+    transition:
+      color 150ms ease-out,
+      border-color 150ms ease-out;
+  }
+  .res:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+</style>

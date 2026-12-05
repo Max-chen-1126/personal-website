@@ -1,0 +1,59 @@
+---
+// Links to a moment in the note's lecture video (frontmatter `video`, passed via Astro.locals).
+interface Props {
+  at: string; // "m:ss" or "h:mm:ss"
+}
+
+const { at } = Astro.props;
+const seconds = at
+  .split(':')
+  .map(Number)
+  .reduce((acc, n) => acc * 60 + n, 0);
+
+const video = Astro.locals.video;
+let href: string | undefined;
+if (video) {
+  const url = new URL(video);
+  url.searchParams.set('t', `${seconds}s`);
+  href = url.toString();
+}
+---
+
+{
+  href ? (
+    <a href={href} class="timestamp" rel="noopener" target="_blank" title={`在影片 ${at} 處開始播放`}>
+      <span aria-hidden="true">▶</span>
+      {at}
+    </a>
+  ) : (
+    <span class="timestamp">{at}</span>
+  )
+}
+
+<style>
+  .timestamp {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    margin-right: 0.5em;
+    padding: 0.05em 0.5em;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.75em;
+    font-weight: 500;
+    color: var(--fg-muted);
+    text-decoration: none;
+    vertical-align: 0.1em;
+    transition:
+      color 150ms ease-out,
+      border-color 150ms ease-out;
+  }
+  .timestamp span {
+    font-size: 0.7em;
+  }
+  a.timestamp:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+</style>

@@ -16,6 +16,6 @@ export const SITE = {
   ] satisfies SiteLink[],
   nav: [
     { label: 'series', href: '/series/' },
-    { label: 'tags', href: '/tags/' },
+    // Phase 3: { label: 'tags', href: '/tags/' },
   ] satisfies SiteLink[],
 } as const;

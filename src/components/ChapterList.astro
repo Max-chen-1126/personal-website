@@ -1,0 +1,108 @@
+---
+import { formatDate, noteUrl, pad2, type Note, type Series } from '../utils/content';
+
+interface Props {
+  series: Series;
+  notes: Note[];
+  currentId?: string;
+}
+
+const { series, notes, currentId } = Astro.props;
+
+// Merge written chapters with the planned outline.
+const byOrder = new Map(notes.map((n) => [n.data.order ?? 0, n]));
+const orders = [
+  ...new Set([...series.data.outline.map((o) => o.order), ...byOrder.keys()]),
+].sort((a, b) => a - b);
+const rows = orders.map((order) => ({
+  order,
+  note: byOrder.get(order),
+  planned: series.data.outline.find((o) => o.order === order)?.title,
+}));
+---
+
+<ol class="chapter-list">
+  {
+    rows.map(({ order, note, planned }) =>
+      note ? (
+        <li>
+          <a
+            href={noteUrl(note)}
+            class="row group"
+            aria-current={note.id === currentId ? 'page' : undefined}
+          >
+            <span class="num">{pad2(order)}</span>
+            <span class="title">
+              {note.data.title}
+              {planned && <span class="sub">{planned}</span>}
+            </span>
+            <time class="date" datetime={note.data.date.toISOString()}>
+              {formatDate(note.data.date)}
+            </time>
+          </a>
+        </li>
+      ) : (
+        <li>
+          <div class="row pending">
+            <span class="num">{pad2(order)}</span>
+            <span class="title">{planned}</span>
+            <span class="date">整理中</span>
+          </div>
+        </li>
+      ),
+    )
+  }
+</ol>
+
+<style>
+  .chapter-list {
+    border-top: 1px solid var(--border);
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 2.25rem 1fr auto;
+    align-items: baseline;
+    gap: 0.75rem;
+    padding: 0.75rem 0.25rem;
+    border-bottom: 1px solid var(--border);
+    transition: background-color 150ms ease-out;
+  }
+  a.row:hover {
+    background: var(--bg-subtle);
+  }
+  .num {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--accent);
+  }
+  .title {
+    font-weight: 500;
+    line-height: 1.5;
+  }
+  .sub {
+    margin-left: 0.5rem;
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--fg-muted);
+  }
+  .date {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--fg-muted);
+    white-space: nowrap;
+  }
+  a.row[aria-current='page'] {
+    background: color-mix(in srgb, var(--accent) 8%, var(--bg));
+  }
+  a.row[aria-current='page'] .title {
+    color: var(--accent);
+  }
+  .pending .num,
+  .pending .title {
+    color: var(--fg-muted);
+    font-weight: 400;
+  }
+  .pending .num {
+    opacity: 0.6;
+  }
+</style>

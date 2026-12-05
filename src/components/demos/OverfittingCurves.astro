@@ -1,0 +1,70 @@
+---
+import DemoFrame from '../mdx/DemoFrame.astro';
+import { linePath, scale, ticks, type Domain } from '../../utils/plot';
+
+// Schematic curves (not real data): training loss keeps falling, validation loss is U-shaped.
+const train = (t: number) => 0.12 + 0.9 * Math.exp(-t / 6);
+const val = (t: number) => 0.3 + 0.75 * Math.exp(-t / 6) + 0.0006 * t * t;
+
+const W = 560;
+const H = 260;
+const P = { l: 40, r: 16, t: 26, b: 34 };
+const xd: Domain = [0, 30];
+const yd: Domain = [0, 1.1];
+const sx = scale(xd, [P.l, W - P.r]);
+const sy = scale(yd, [H - P.b, P.t]);
+
+// Best checkpoint = argmin of validation loss.
+let best = 0;
+for (let t = 0; t <= 30; t += 0.05) if (val(t) < val(best)) best = t;
+const bestEpoch = Math.round(best);
+---
+
+<DemoFrame
+  title="fig · 訓練損失 vs. 驗證損失（示意）"
+  caption={`早期兩條曲線都偏高（欠擬合）。之後訓練損失持續下降，驗證損失卻在 epoch ≈ ${bestEpoch} 觸底回升（過擬合）。Early stopping 依驗證損失，選回最低點那個 checkpoint。`}
+>
+  <svg viewBox={`0 0 ${W} ${H}`} class="plot" role="img" aria-label="訓練與驗證損失曲線示意圖，標出 early stopping 的位置">
+    <rect x={sx(0)} y={P.t} width={sx(5) - sx(0)} height={H - P.t - P.b} fill="var(--warn)" fill-opacity="0.07"></rect>
+    <rect x={sx(best)} y={P.t} width={sx(30) - sx(best)} height={H - P.t - P.b} fill="var(--warn)" fill-opacity="0.07"></rect>
+    <text class="tick" x={sx(2.5)} y={P.t - 8} text-anchor="middle">欠擬合</text>
+    <text class="tick" x={(sx(best) + sx(30)) / 2} y={P.t - 8} text-anchor="middle">過擬合</text>
+
+    {
+      ticks(xd, 5).map((x) => (
+        <g>
+          <line class="grid" x1={sx(x)} x2={sx(x)} y1={P.t} y2={H - P.b} />
+          <text class="tick" x={sx(x)} y={H - P.b + 16} text-anchor="middle">
+            {x}
+          </text>
+        </g>
+      ))
+    }
+    {
+      ticks(yd, 0.5).map((y) => (
+        <g>
+          <line class="grid" x1={P.l} x2={W - P.r} y1={sy(y)} y2={sy(y)} />
+          <text class="tick" x={P.l - 8} y={sy(y) + 3.5} text-anchor="end">
+            {y}
+          </text>
+        </g>
+      ))
+    }
+    <line class="axis" x1={P.l} x2={W - P.r} y1={sy(0)} y2={sy(0)}></line>
+    <text class="tick" x={W - P.r} y={H - 4} text-anchor="end">epoch</text>
+
+    <path class="curve" d={linePath(train, xd, yd, sx, sy)}></path>
+    <path class="curve-alt" d={linePath(val, xd, yd, sx, sy)}></path>
+
+    <line class="guide" x1={sx(best)} x2={sx(best)} y1={P.t} y2={H - P.b}></line>
+    <circle cx={sx(best)} cy={sy(val(best))} r="5" fill="var(--warn)" stroke="var(--bg)" stroke-width="2"></circle>
+    <text class="label" x={sx(best) + 8} y={sy(val(best)) + 22} font-size="11">← early stopping</text>
+
+    <g transform={`translate(${W - P.r - 150} ${P.t + 14})`}>
+      <line x1="0" x2="22" y1="0" y2="0" class="curve"></line>
+      <text class="tick" x="30" y="4">training loss</text>
+      <line x1="0" x2="22" y1="18" y2="18" class="curve-alt"></line>
+      <text class="tick" x="30" y="22">validation loss</text>
+    </g>
+  </svg>
+</DemoFrame>

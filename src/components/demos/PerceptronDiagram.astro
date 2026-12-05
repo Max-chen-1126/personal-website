@@ -1,0 +1,114 @@
+---
+import DemoFrame from '../mdx/DemoFrame.astro';
+
+// Inputs (y positions) and their weight labels. "⋮" is a visual gap, not a node.
+const inputs = [
+  { y: 46, label: '1', w: '0', bias: true },
+  { y: 112, label: 'x', sub: '1', w: '1' },
+  { y: 178, label: 'x', sub: '2', w: '2' },
+  { y: 276, label: 'x', sub: 'm', w: 'm' },
+];
+const R = 26;
+const inX = 60;
+const sum = { x: 330, y: 160 };
+const act = { x: 450, y: 160 };
+const out = { x: 570, y: 160 };
+
+// Point on the circle edge toward (tx, ty), so arrows stop at the node.
+const edge = (cx: number, cy: number, tx: number, ty: number, r = R + 4) => {
+  const a = Math.atan2(ty - cy, tx - cx);
+  return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
+};
+---
+
+<DemoFrame
+  title="fig · 單一神經元（perceptron）"
+  caption="輸入先乘上各自的權重並加總，偏置 w₀ 可視為一個恆為 1 的輸入；加總結果 z 再經過非線性啟動函數 g，得到輸出 ŷ。依課堂投影片重繪。"
+>
+  <svg viewBox="0 0 640 360" class="plot" role="img" aria-label="感知器示意圖：輸入 1、x1、x2 到 xm，經權重 w0 到 wm 加總，再經非線性函數輸出 y-hat">
+    <defs>
+      <marker id="pd-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--fg-muted)"></path>
+      </marker>
+      <marker id="pd-arrow-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"></path>
+      </marker>
+    </defs>
+
+    {
+      inputs.map((n) => {
+        const a = edge(inX, n.y, sum.x, sum.y);
+        const b = edge(sum.x, sum.y, inX, n.y);
+        const mx = inX + (sum.x - inX) * 0.42;
+        const my = n.y + (sum.y - n.y) * 0.42;
+        return (
+          <g>
+            <line
+              x1={a.x}
+              y1={a.y}
+              x2={b.x}
+              y2={b.y}
+              stroke={n.bias ? 'var(--accent)' : 'var(--fg-muted)'}
+              stroke-width="1.6"
+              marker-end={n.bias ? 'url(#pd-arrow-acc)' : 'url(#pd-arrow)'}
+            />
+            <text x={mx} y={my - 9} class="math" font-size="20" fill="var(--fg)" text-anchor="middle">
+              w<tspan font-size="13" dy="5">{n.w}</tspan>
+            </text>
+            <circle
+              cx={inX}
+              cy={n.y}
+              r={R}
+              fill={n.bias ? 'color-mix(in srgb, var(--accent) 14%, var(--bg))' : 'var(--bg-subtle)'}
+              stroke={n.bias ? 'var(--accent)' : 'var(--border)'}
+              stroke-width="1.5"
+            />
+            <text x={inX} y={n.y + 7} class={n.label === '1' ? 'label' : 'math'} font-size="20" fill="var(--fg)" text-anchor="middle">
+              {n.label}
+              {n.sub && (
+                <tspan font-size="13" dy="5">
+                  {n.sub}
+                </tspan>
+              )}
+            </text>
+          </g>
+        );
+      })
+    }
+    <text x={inX} y="232" class="tick" font-size="18" text-anchor="middle">⋮</text>
+
+    <!-- Σ → g → ŷ -->
+    <line x1={sum.x + R + 4} y1={sum.y} x2={act.x - R - 6} y2={act.y} stroke="var(--fg-muted)" stroke-width="1.6" marker-end="url(#pd-arrow)"></line>
+    <line x1={act.x + R + 4} y1={act.y} x2={out.x - R - 6} y2={out.y} stroke="var(--fg-muted)" stroke-width="1.6" marker-end="url(#pd-arrow)"></line>
+    <text x={(sum.x + act.x) / 2} y={sum.y - 12} class="math" font-size="18" fill="var(--fg-muted)" text-anchor="middle">z</text>
+
+    <circle cx={sum.x} cy={sum.y} r={R + 4} fill="var(--bg-subtle)" stroke="var(--border)" stroke-width="1.5"></circle>
+    <text x={sum.x} y={sum.y + 9} font-size="26" fill="var(--fg)" text-anchor="middle">Σ</text>
+
+    <circle cx={act.x} cy={act.y} r={R + 4} fill="var(--bg-subtle)" stroke="var(--border)" stroke-width="1.5"></circle>
+    <path
+      d={`M${act.x - 15},${act.y + 10} C${act.x - 2},${act.y + 10} ${act.x + 2},${act.y - 10} ${act.x + 15},${act.y - 10}`}
+      fill="none"
+      stroke="var(--accent)"
+      stroke-width="2.25"
+      stroke-linecap="round"></path>
+
+    <circle cx={out.x} cy={out.y} r={R + 4} fill="color-mix(in srgb, var(--accent) 14%, var(--bg))" stroke="var(--accent)" stroke-width="1.5"></circle>
+    <text x={out.x} y={out.y + 7} class="math" font-size="22" fill="var(--fg)" text-anchor="middle">ŷ</text>
+
+    <!-- stage labels -->
+    {
+      [
+        { x: inX, t: '輸入' },
+        { x: 195, t: '權重' },
+        { x: sum.x, t: '加總' },
+        { x: act.x, t: '非線性' },
+        { x: out.x, t: '輸出' },
+      ].map((s) => (
+        <text x={s.x} y="342" class="tick" font-size="14" text-anchor="middle">
+          {s.t}
+        </text>
+      ))
+    }
+  </svg>
+</DemoFrame>

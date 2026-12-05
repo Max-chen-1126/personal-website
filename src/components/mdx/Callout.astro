@@ -1,0 +1,62 @@
+---
+type Kind = 'note' | 'tip' | 'warn' | 'summary' | 'question';
+
+interface Props {
+  type?: Kind;
+  title?: string;
+}
+
+const LABEL: Record<Kind, string> = {
+  note: 'note',
+  tip: 'tip',
+  warn: 'warning',
+  summary: 'tl;dr',
+  question: 'question',
+};
+
+const { type = 'note', title } = Astro.props;
+---
+
+<aside class:list={['callout not-prose', `callout-${type}`]} role="note">
+  <p class="callout-label">
+    <span aria-hidden="true">//</span>
+    {LABEL[type]}{title && <span class="callout-title"> — {title}</span>}
+  </p>
+  <div class="callout-body prose prose-site">
+    <slot />
+  </div>
+</aside>
+
+<style>
+  .callout {
+    --c: var(--accent);
+    margin-block: 1.75rem;
+    border-left: 2px solid var(--c);
+    background: color-mix(in srgb, var(--c) 6%, var(--bg));
+    border-radius: 0 0.5rem 0.5rem 0;
+    padding: 0.875rem 1.125rem;
+  }
+  .callout-warn {
+    --c: var(--warn);
+  }
+  .callout-note,
+  .callout-question {
+    --c: var(--fg-muted);
+  }
+  .callout-label {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.02em;
+    color: var(--c);
+    margin-bottom: 0.25rem;
+  }
+  .callout-title {
+    color: var(--fg);
+  }
+  .callout-body :global(> :first-child) {
+    margin-top: 0;
+  }
+  .callout-body :global(> :last-child) {
+    margin-bottom: 0;
+  }
+</style>

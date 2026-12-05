@@ -1,0 +1,38 @@
+---
+import SeriesProgress from './SeriesProgress.astro';
+import { getSeriesNotes, seriesUrl, totalChapters, type Series } from '../utils/content';
+
+interface Props {
+  series: Series;
+}
+const { series } = Astro.props;
+const notes = await getSeriesNotes(series.id);
+const total = totalChapters(series, notes);
+---
+
+<a href={seriesUrl(series)} class="card group">
+  <div class="flex items-baseline justify-between gap-4">
+    <h3 class="font-semibold leading-snug transition-colors group-hover:text-accent">
+      {series.data.title}
+    </h3>
+    <span class="shrink-0 font-mono text-xs text-fg-muted">{series.data.kind}</span>
+  </div>
+  <p class="mt-2 line-clamp-2 text-sm leading-relaxed text-fg-muted">{series.data.description}</p>
+  <SeriesProgress done={notes.length} total={total} class="mt-4" />
+</a>
+
+<style>
+  .card {
+    display: block;
+    padding: 1rem 1.125rem;
+    border: 1px solid var(--border);
+    border-radius: 0.625rem;
+    transition:
+      border-color 150ms ease-out,
+      background-color 150ms ease-out;
+  }
+  .card:hover {
+    border-color: var(--accent);
+    background: var(--bg-subtle);
+  }
+</style>

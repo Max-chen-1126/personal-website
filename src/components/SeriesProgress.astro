@@ -1,0 +1,23 @@
+---
+interface Props {
+  done: number;
+  total: number;
+  class?: string;
+}
+const { done, total, class: className } = Astro.props;
+const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+---
+
+<div class:list={['flex items-center gap-3 font-mono text-xs text-fg-muted', className]}>
+  <div
+    class="h-1 flex-1 overflow-hidden rounded-full bg-bg-subtle"
+    role="progressbar"
+    aria-valuemin={0}
+    aria-valuemax={total}
+    aria-valuenow={done}
+    aria-label={`已整理 ${done} / ${total} 章`}
+  >
+    <div class="h-full rounded-full bg-accent" style={`width: ${pct}%`}></div>
+  </div>
+  <span class="tabular-nums">{done}/{total}</span>
+</div>

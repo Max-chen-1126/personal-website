@@ -44,9 +44,10 @@
 | 框架 | Astro 7 | 純靜態輸出（`output: 'static'`） |
 | 語言 | TypeScript（strict） | `astro check` 放進 CI |
 | 樣式 | Tailwind CSS v4 + `@tailwindcss/typography` | v4 透過 `@tailwindcss/vite` 安裝，設定寫在 CSS 的 `@theme`；用 `@plugin "@tailwindcss/typography"` 載入 |
-| 內容 | Content Layer（`glob()` loader）+ Markdown/MDX | MDX 用於需要嵌入元件的文章 |
+| 內容 | Content Layer（`glob()` loader）+ Markdown/MDX | MDX 用於需要嵌入元件的文章；schema 的 `z` 從 `astro/zod` 匯入（Zod 4） |
+| Markdown 管線 | `unified()`（`@astrojs/markdown-remark`） | Astro 7 預設的 Sätteri 不跑 remark/rehype 外掛，KaTeX 需要 unified |
 | 程式碼高亮 | `astro-expressive-code` | 深淺雙主題；複製按鈕 |
-| 數學 | `remark-math` + `rehype-katex` | KaTeX CSS 只在含公式的頁面載入 |
+| 數學 | `remark-math` + `rehype-katex`（build 時渲染） | KaTeX CSS 在所有筆記頁載入；字型只在用到時才下載。`katex` 版本要與 `rehype-katex` 內建的一致 |
 | 搜尋 | Pagefind | `Cmd/Ctrl + K` 開啟 modal |
 | SEO | `@astrojs/sitemap`、`@astrojs/rss`、自己寫的 `<SEO>` 元件 | canonical、OG、Twitter card |
 | 字型 | `@fontsource-variable/jetbrains-mono`（自架） | 中文用系統字 |
@@ -121,19 +122,36 @@
 - 一篇幾千字的 HTML 很難再回頭修改；Markdown 自己就能改。
 - 互動效果寫成元件可以重複使用，不必每篇重做。
 
+元件分兩層：
+
+**通用元件**（`src/components/mdx/`，任何筆記都能用）
+
 | 元件 | 用途 | JS |
 |---|---|---|
-| `<Figure>` | 圖片 + 圖說 + 點擊放大；經 Astro `<Image>` 最佳化 | 放大功能少量 JS |
-| `<Callout type="note\|tip\|warn\|mistake">` | 重點、常見誤解 | 無 |
-| `<Compare>` | 左右對照（A vs B、before/after） | 無 |
-| `<Steps>` | 推導或流程的編號步驟 | 無 |
-| `<Details>` | 可折疊的證明、補充 | 無 |
-| `<Chart>` | 資料圖表；優先在 build 時輸出 SVG，需要 hover 時才載入圖表 library | `client:visible` |
-| `<Demo>` | 互動示範（滑桿調參數、動畫演示演算法） | `client:visible` |
-| `<Embed>` | 嵌入獨立的 HTML 小作品（iframe，與文章樣式隔離） | iframe |
+| `<Callout type="note\|tip\|warn\|summary\|question" title?>` | 重點、摘要、提醒 | 無 |
+| `<Details summary>` | 可折疊的證明、補充 | 無 |
+| `<Recall q>` | 自我檢核卡：先看問題，點開看答案（答案可含程式碼） | 無 |
+| `<Timestamp at="m:ss">` | 跳到課程影片的該時間點（讀取 frontmatter 的 `video`） | 無 |
+| `<Figure src alt caption?>` | 圖片 + 圖說 + 點擊放大；經 Astro `<Image>` 最佳化 | 少量 |
+| `<DemoFrame title caption? interactive?>` | 圖表／互動示範的統一外框 | 無 |
+
+**課程專屬示範**（`src/components/demos/`，build 時算好的 SVG，互動部分用原生 JS）
+
+| 元件 | 內容 | 互動 |
+|---|---|---|
+| `<TrainingLoop>` | 一輪訓練的資料流（桌面 2×3 迴圈、手機直排） | — |
+| `<PerceptronDiagram>` | 單一神經元示意圖（依投影片重繪，非截圖） | — |
+| `<PerceptronPlayground>` | 調整 w₁、w₂、b 看決策邊界；點平面移動探測點 | ✓ |
+| `<ActivationPlots>` | sigmoid / tanh / ReLU 三張小圖 | — |
+| `<CrossEntropyPlot>` | 預測機率 vs. 交叉熵損失，滑桿看兩種標記的損失 | ✓ |
+| `<GradientDescent>` | 非凸損失上的梯度下降，比較三種學習率與起始點 | ✓ |
+| `<OverfittingCurves>` | 訓練／驗證損失示意與 early stopping | — |
+
+之後可能加：`<Compare>`（左右對照）、`<Steps>`（編號步驟）、`<Embed>`（iframe 嵌入獨立 HTML 作品）。
 
 原則：
-- 互動元件一律用 `client:visible`，捲到才載入，不拖慢首屏。
+- 互動示範用 Astro 元件內的原生 `<script>`（同一頁多個實例也能運作），不引入 UI framework；圖表在 build 時算成 SVG，不用圖表 library。
+- 課程投影片的圖不直接截圖放進 repo（版權），改用元件重繪並註明出處。
 - 元件只用 §3.2 的 design tokens，深淺色自動跟隨。
 - 不需要互動的筆記就是純 Markdown，不必強加元件。
 
@@ -159,81 +177,62 @@
 ```text
 .
 ├── DESIGN.md                    # 本文件
-├── astro.config.mjs
+├── astro.config.mjs             # unified() Markdown 管線、Expressive Code、MDX
 ├── src/
-│   ├── content.config.ts        # collection 定義（Astro 5+ 的位置）
-│   ├── config/
-│   │   └── site.ts              # 個人資料、Quick Links
+│   ├── content.config.ts        # collection 定義
+│   ├── env.d.ts                 # Astro.locals 型別（Timestamp 用）
+│   ├── config/site.ts           # 個人資料、Quick Links、導覽
 │   ├── content/
 │   │   ├── series/
-│   │   │   └── mit-6s191.yaml   # 系列資料
+│   │   │   └── mit-6s191.yaml   # 系列資料 + 章節大綱
 │   │   └── notes/
 │   │       ├── mit-6s191/
-│   │       │   ├── 01-intro/
-│   │       │   │   ├── index.md
-│   │       │   │   └── fig-1.png   # 圖片與筆記放在一起
-│   │       │   └── 02-cnn.md
-│   │       └── standalone/
-│   │           └── some-thought.md
-│   ├── components/              # ThemeToggle, Search, Toc, SeriesNav, SeriesProgress, SEO, QuickLinks
-│   ├── layouts/                 # BaseLayout, NoteLayout
+│   │       │   └── 01-foundations-of-deep-learning.mdx
+│   │       └── standalone/      # 不屬於系列的單篇（尚未使用）
+│   ├── components/
+│   │   ├── mdx/                 # 通用 MDX 元件（§3.5）
+│   │   ├── demos/               # 課程專屬圖表與互動示範（§3.5）
+│   │   └── *.astro              # Header、Footer、ThemeToggle、Toc、SeriesNav、ChapterList…
+│   ├── layouts/BaseLayout.astro
 │   ├── pages/
-│   ├── styles/global.css        # Tailwind + design tokens
-│   └── utils/                   # 系列排序、上下篇、閱讀時間
+│   │   ├── index.astro
+│   │   ├── series/index.astro、series/[series].astro
+│   │   └── notes/[...id].astro
+│   ├── styles/global.css        # Tailwind + design tokens + 圖表樣式
+│   └── utils/                   # content.ts（排序、上下篇、閱讀時間）、plot.ts（SVG 圖表）
 └── public/                      # 只放 favicon、robots.txt、共用 OG 圖
 ```
 
+圖片與筆記放在一起時，改用 `<NN>-<slug>/index.mdx` 資料夾形式。
+
 ### 4.3 內容模型（`src/content.config.ts`）
 
-```ts
-import { defineCollection, reference, z } from 'astro:content';
-import { glob } from 'astro/loaders';
+實際定義見 [`src/content.config.ts`](src/content.config.ts)，重點：
 
-const series = defineCollection({
-  loader: glob({ pattern: '**/*.yaml', base: './src/content/series' }),
-  schema: z.object({
-    title: z.string(),                       // "MIT 6.S191 Intro to Deep Learning"
-    description: z.string(),
-    kind: z.enum(['course', 'book', 'topic']),
-    source: z.object({                       // 原始課程 / 書籍
-      name: z.string(),
-      url: z.string().url().optional(),
-      author: z.string().optional(),
-    }).optional(),
-    status: z.enum(['planned', 'ongoing', 'completed', 'paused']),
-    totalChapters: z.number().int().optional(), // 用來顯示 3/12 進度
-    startedAt: z.coerce.date().optional(),
-  }),
-});
+**`series`**（`src/content/series/*.yaml`）
 
-const notes = defineCollection({
-  loader: glob({
-    pattern: '**/*.{md,mdx}',
-    base: './src/content/notes',
-    // 去掉檔名前綴的數字：mit-6s191/01-intro → mit-6s191/intro
-    generateId: ({ entry }) =>
-      entry.replace(/\.(md|mdx)$/, '').replace(/\/index$/, '').replace(/(^|\/)\d+-/g, '$1'),
-  }),
-  schema: ({ image }) => z.object({
-    title: z.string(),
-    description: z.string(),                 // 必填：用於 SEO 與列表摘要
-    date: z.coerce.date(),
-    updated: z.coerce.date().optional(),
-    series: reference('series').optional(),
-    order: z.number().int().optional(),      // 系列內的順序
-    tags: z.array(z.string()).default([]),
-    draft: z.boolean().default(false),       // production build 時排除
-    math: z.boolean().default(false),        // 是否載入 KaTeX CSS
-    cover: image().optional(),
-  }).refine((d) => !d.series || d.order !== undefined, {
-    message: '屬於系列的筆記必須有 order',
-  }),
-});
+| 欄位 | 說明 |
+|---|---|
+| `title`、`shortTitle?`、`description` | 系列名稱；`shortTitle` 用於麵包屑與列表 |
+| `kind` | `course` / `book` / `topic` |
+| `status` | `planned` / `ongoing` / `completed` / `paused` |
+| `source?` | `{ name, url?, author? }` |
+| `links` | 外部連結（課程官網、播放清單） |
+| `outline` | 預定章節 `{ order, title }`；還沒寫的章節在系列頁顯示「整理中」，也決定進度的分母 |
 
-export const collections = { series, notes };
-```
+**`notes`**（`src/content/notes/**/*.{md,mdx}`）
 
-> `math` 欄位也可以改成在 remark plugin 裡自動偵測；第一版先手動標記，比較簡單。
+| 欄位 | 說明 |
+|---|---|
+| `title`、`description`、`date`、`updated?` | `description` 必填，用於 SEO 與列表 |
+| `series?` + `order?` | 指向系列；有 `series` 就必須有 `order` |
+| `tags` | 標籤（Phase 3 才有標籤頁） |
+| `draft` | `true` 時只在 `npm run dev` 出現 |
+| `video?`、`slides?` | 課程影片與投影片；`<Timestamp>` 依 `video` 產生時間點連結 |
+| `cover?` | 封面圖（目前未使用） |
+
+- 網址：`mit-6s191/01-foundations-of-deep-learning.mdx` → `/notes/mit-6s191/foundations-of-deep-learning/`（去掉數字前綴）；也可在 frontmatter 用 `slug` 覆寫。
+- 驗證：欄位錯誤、缺 `order`、指向不存在的系列，都會讓 build 失敗並指出是哪一篇。
 
 ### 4.4 個人設定（`src/config/site.ts`）
 
@@ -286,7 +285,7 @@ System Design Interview Vol.1          ██░░░░░░░░  2/12
 ### 系列總覽頁
 
 - 標題、簡介、原始來源連結、狀態徽章、進度條。
-- 章節列表：`01 /  標題  ·  日期`；尚未寫的章節（`order` 小於 `totalChapters` 但沒有對應檔案）以灰色顯示「coming soon」—— 選配。
+- 章節列表：`01  標題  日期`；`outline` 裡還沒寫的章節以灰色顯示「整理中」。
 
 ---
 
@@ -305,12 +304,13 @@ System Design Interview Vol.1          ██░░░░░░░░  2/12
 
 ### Phase 2 — 內容模型與閱讀體驗
 
-- [ ] `content.config.ts`（§4.3）＋ 2 個範例系列、5 篇範例筆記（包含程式碼、公式、圖片）
-- [ ] 首頁、`/series/`、`/series/[series]/`、筆記內頁
-- [ ] Expressive Code、KaTeX、標題錨點
-- [ ] 基礎 MDX 元件：`<Figure>`、`<Callout>`、`<Details>`（§3.5）
-- [ ] TOC（捲動高亮）、上下篇、系列進度
-- [ ] `draft` 篇章在 production 時排除
+- [x] `content.config.ts`（§4.3）＋ 第一個系列 MIT 6.S191、Lecture 1 筆記（程式碼、公式、互動示範）
+- [x] 首頁、`/series/`、`/series/[series]/`、筆記內頁
+- [x] Expressive Code、KaTeX、標題錨點
+- [x] 通用 MDX 元件與 Lecture 1 的課程示範（§3.5）
+- [x] TOC（捲動高亮；手機版為可折疊目錄）、上下篇、系列進度、閱讀時間
+- [x] `draft` 篇章在 production 時排除
+- [ ] 第二篇筆記（Lecture 2）上線，實際驗證上下篇導覽
 - **完成條件**：新增一篇筆記只需要建一個 md 檔；frontmatter 寫錯時 build 會失敗並顯示清楚的錯誤；手機版閱讀舒適。
 
 ### Phase 3 — 搜尋、SEO、上線準備
@@ -318,7 +318,7 @@ System Design Interview Vol.1          ██░░░░░░░░  2/12
 - [ ] Pagefind + `Cmd/Ctrl + K` dialog（確認中文搜尋可用）
 - [ ] RSS（全文）：產生 `/rss.xml`、`<head>` 加 `<link rel="alternate" type="application/rss+xml">`、頁尾加回 rss 連結
 - [ ] sitemap、`<SEO>`（canonical、OG、共用 OG 圖）
-- [ ] 標籤頁、404 頁
+- [ ] 標籤頁 `/tags/`、`/tags/[tag]/`，並在 `site.ts` 的 `nav` 加回 tags（404 頁已在 Phase 1 完成）
 - [ ] giscus 留言 + 「在 GitHub 上建議修改」連結（§7.1）
 - [ ] GitHub Actions：`astro check` + build
 - **完成條件**：搜尋中文關鍵字能找到內容；在 opengraph.xyz 之類的工具預覽分享卡片正常。
@@ -379,7 +379,7 @@ Repo 是公開的，網站原始碼與筆記本來就公開，但以下內容**�
 
 ```bash
 # 1. 新增筆記
-src/content/notes/<series>/<NN>-<slug>.md   # 有圖片時改用 <NN>-<slug>/index.md
+src/content/notes/<series>/<NN>-<slug>.mdx  # 有圖片時改用 <NN>-<slug>/index.mdx
 
 # 2. 本地預覽
 npm run dev
@@ -401,7 +401,8 @@ date: 2026-12-01
 series: mit-6s191
 order: 2
 tags: [deep-learning, cnn]
-math: true
+video: https://www.youtube.com/watch?v=...
+slides: https://introtodeeplearning.com/slides/...pdf
 draft: false
 ---
 ```
@@ -424,6 +425,11 @@ draft: false
 | 2026-12-05 | 不做 About / Now 頁面 | 首頁介紹已足夠，之後需要再加 |
 | 2026-12-05 | 站名直接用 `weilingchen.fyi` | 簡短，與網域一致 |
 | 2026-12-05 | Repo 公開 | 內容本來就公開；giscus 也需要 public repo |
+| 2026-12-05 | Markdown 用 `unified()`，不用 Astro 7 預設的 Sätteri | Sätteri 能解析公式但不跑 rehype-katex；unified 是官方保留的 remark/rehype 路線 |
+| 2026-12-05 | KaTeX CSS 在所有筆記頁載入，拿掉 `math` 欄位 | 所有筆記共用一個路由，CSS 無法依頁面條件載入；字型只在使用時下載 |
+| 2026-12-05 | 互動示範用原生 JS，圖表 build 時算成 SVG | 不引入 UI framework 與圖表 library，筆記頁 gzip 後約 35 KB |
+| 2026-12-05 | 投影片圖片改用元件重繪 | 避免在 public repo 放有版權的截圖；重繪後也能跟著深淺色切換 |
+| 2026-12-05 | tags 導覽先隱藏，Phase 3 再加回 | 標籤頁還沒做，避免連到 404 |
 
 ## 10. 待決定事項
 

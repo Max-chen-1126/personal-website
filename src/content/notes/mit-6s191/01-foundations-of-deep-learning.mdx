@@ -1,0 +1,196 @@
+---
+title: Foundations of Deep Learning
+description: 從單一神經元、損失與反向傳播，推導一輪模型訓練，並用驗證曲線挑選模型。
+date: 2026-11-27
+updated: 2026-12-05
+series: mit-6s191
+order: 1
+tags: [deep-learning, neural-networks, optimization]
+video: https://www.youtube.com/watch?v=II4giR4vOOo
+slides: https://introtodeeplearning.com/slides/6S191_MIT_DeepLearning_L1.pdf
+---
+
+import Callout from '../../../components/mdx/Callout.astro';
+import Recall from '../../../components/mdx/Recall.astro';
+import Timestamp from '../../../components/mdx/Timestamp.astro';
+import TrainingLoop from '../../../components/demos/TrainingLoop.astro';
+import PerceptronDiagram from '../../../components/demos/PerceptronDiagram.astro';
+import PerceptronPlayground from '../../../components/demos/PerceptronPlayground.astro';
+import ActivationPlots from '../../../components/demos/ActivationPlots.astro';
+import CrossEntropyPlot from '../../../components/demos/CrossEntropyPlot.astro';
+import GradientDescent from '../../../components/demos/GradientDescent.astro';
+import OverfittingCurves from '../../../components/demos/OverfittingCurves.astro';
+
+<Callout type="summary" title="一句話總結">
+神經網路把輸入變成預測，損失函數衡量預測誤差，鏈鎖律指出各參數的影響，最佳化器據此調整權重。驗證資料則回答另一個問題：模型學到的關係能否用在新樣本上？
+</Callout>
+
+<TrainingLoop />
+
+## 課程導言
+
+<Timestamp at="0:05" />用影像與影片生成的進展，看見模型處理的輸出如何從空間延伸至時間。
+
+## 手機上的深度學習
+
+<Timestamp at="2:20" />飛航模式下的手機能回答模 7 算術問題，也能接收語音並直接產生音訊 token。後者保留了轉成文字時容易丟失的語調線索，也省去雲端往返。這是裝置端推論的示範，訓練所需資源是另一個問題。
+
+## 課程安排與資源
+
+<Timestamp at="8:13" />講授建立模型的原理，軟體實驗把模型寫成程式並評估結果，期末以專題提案整合所學。完整順序見[系列總覽](/series/mit-6s191/)。
+
+## 從 AI 到表徵學習
+
+<Timestamp at="12:37" />人工智慧（Artificial Intelligence，AI）涵蓋讓機器根據資訊做決策的方法。機器學習（Machine Learning，ML）從資料估計規則。深度學習（Deep Learning，DL）透過多層轉換共同學習表徵與任務。以臉部辨識為例，線條可組成角、局部輪廓，再組成人臉特徵。大量資料、平行運算硬體及軟體框架讓早期構想得以擴展。
+
+## 感知器與決策邊界
+
+<Timestamp at="15:44" />以下沿用課堂對 perceptron 的用法，以一個帶 activation 的神經元開始。
+
+<PerceptronDiagram />
+
+單一輸入向量 $x$ 經過加權和、偏置與啟動函數（activation function）：
+
+$$
+z=w^\top x+b,\qquad \hat y=g(z).
+$$
+
+$w_i$ 決定第 $i$ 個特徵對分數的影響，$b$ 移動分界。課堂例中 $z=1+3x_1-2x_2$。代入 $(-1,2)$ 得 $z=-6$，經 sigmoid 得 $1/(1+e^6)\approx0.0025$。若用 $0.5$ 分類，分界恰是 $1+3x_1-2x_2=0$。**單一 sigmoid 神經元的輸出可以是非線性的，這條決策邊界仍是直線。**
+
+<PerceptronPlayground />
+
+| 啟動函數 | 輸出與用途 |
+| --- | --- |
+| Sigmoid，$1/(1+e^{-z})$ | 映到 $(0,1)$，適合作為二元分類輸出。 |
+| Tanh，$\tanh(z)$ | 映到 $(-1,1)$，保留正負號。 |
+| ReLU（Rectified Linear Unit），$\max(0,z)$ | 把負值截成零，正值保留。多個單元可在輸入空間的不同位置轉折。 |
+
+<ActivationPlots />
+
+若省去層間非線性，$W_2(W_1x+b_1)+b_2=(W_2W_1)x+(W_2b_1+b_2)$，仍是一個仿射轉換。加入非線性後，隱藏層才能組合出彎折的分界，處理無法用一條直線分開的樣本。
+
+## 從一層到深層網路
+
+<Timestamp at="27:37" />每個輸出單元都有自己的一組權重。將它們排成矩陣，就可以同時計算整層。
+
+採用「每列一筆樣本」的記法，$X$ 形狀為 $B\times d$，$W$ 為 $d\times h$，偏置 $b$ 有 $h$ 個值。$H=g(XW+b)$ 的形狀為 $B\times h$。每一列都加上同一個偏置向量；該層共有 $dh+h$ 個參數，與批次大小 $B$ 無關。
+
+全連接層（fully connected layer）讓每個輸出讀取上一層的所有值。將隱藏表徵 $H$ 當成下一層的輸入，就得到前饋網路。PyTorch 的 `Linear` 封裝仿射轉換，啟動函數可另外接上；Keras 的 `Dense` 可透過參數指定 activation。
+
+## 損失把預測誤差變成學習目標
+
+<Timestamp at="30:55" />歷屆學生各有兩個特徵：上課次數、投入專題的小時數。標記是最後是否通過。課堂舉例，輸入 $(4,5)$，模型估計通過機率 $p=0.1$，實際標記卻是 $y=1$。要調整模型，先量化這次預測錯了多少。
+
+二元交叉熵（binary cross-entropy）為
+
+$$
+\ell(y,p)=-y\log p-(1-y)\log(1-p).
+$$
+
+對這位通過的學生，損失為 $-\ln(0.1)\approx2.303$；若改預測 $0.9$，則降至約 $0.105$。交叉熵會嚴厲懲罰對錯誤答案的高度自信。多類互斥問題可用 softmax 產生類別分布，再計算交叉熵。
+
+<CrossEntropyPlot />
+
+若目標改為預測連續分數，可用均方誤差（Mean Squared Error，MSE），即將各筆 $(y_i-\hat y_i)^2$ 取平均。選定單筆損失後，模型的經驗損失為 $J(\theta)=\frac1N\sum_{i=1}^N\ell(y_i,f_\theta(x_i))$。訓練的目標是找出令它較小的一組參數。
+
+## 梯度下降決定更新方向
+
+<Timestamp at="35:59" />把所有可訓練參數收在 $\theta$。損失曲面的高度是 $J(\theta)$，座標軸是參數。梯度指向當地一階上升最快的方向，沿反方向走一小步就能嘗試降低損失。
+
+$$
+\theta_{t+1}=\theta_t-\eta\nabla_\theta J(\theta_t).
+$$
+
+$\eta$ 是學習率（learning rate）。每一步都要在新參數位置重算梯度。每一維的導數反映「其他參數固定時，微調這一維會讓損失如何改變」。更新方向取自當下的局部資訊，無法保證抵達全域最低點。
+
+## 反向傳播如何分配誤差
+
+<Timestamp at="39:57" />前向計算留下中間值，反向傳播（backpropagation）從標量損失出發，把上游梯度乘上各運算的局部導數。共用參數經過多條路徑影響損失時，要把各路徑的貢獻加總。
+
+以純量計算圖 $h=w_1x$、$\hat y=w_2h$ 為例，$\partial\ell/\partial w_2=(\partial\ell/\partial\hat y)h$，而 $\partial\ell/\partial w_1=(\partial\ell/\partial\hat y)w_2x$。靠前的權重也能收到學習訊號，因為它對後續輸出的影響已包含在鏈鎖律中。
+
+## 學習率與最佳化器
+
+<Timestamp at="42:13" />深層網路的損失曲面通常非凸。從不同權重起步，更新路徑可能不同。學習率太小，損失下降緩慢；太大，可能越過谷底、振盪或發散。
+
+<GradientDescent />
+
+可以在不同學習率之間做實驗，也可使用依梯度歷史調整步幅的演算法，如 AdaGrad、RMSProp 或 Adam。Adam 同時追蹤梯度及梯度平方的移動平均。選擇自適應方法後，基礎學習率仍會影響訓練。
+
+## 小批次訓練與泛化
+
+<Timestamp at="46:02" />一個更新步驟用多少資料，影響梯度估計的雜訊、記憶體需求及硬體利用率。即使訓練損失持續改善，挑選模型時仍要觀察未參與更新的資料。
+
+| 每次更新用的資料 | 取捨 |
+| --- | --- |
+| 全批次（full batch） | 精確計算整個訓練集的平均梯度，單步成本高。 |
+| 單樣本隨機梯度下降（Stochastic Gradient Descent，SGD） | 一筆就能走一步，方向容易受抽中的樣本影響。 |
+| 小批次（mini-batch） | 用隨機抽取的一批樣本估計平均梯度，有助降低估計變異，也方便 GPU 平行運算。 |
+
+**如何從曲線辨認問題？** 欠擬合（underfitting）時，連訓練資料的規律都還沒掌握。過擬合（overfitting）時，模型開始貼合訓練集的偶然細節。典型訊號是訓練損失繼續下降，但驗證損失持續上升。
+
+<OverfittingCurves />
+
+- **Dropout** 在訓練時隨機把部分 activation 設成零，讓模型在多種可用特徵組合下都能做預測，降低對特定路徑的依賴。一般推論時關閉 dropout。遮罩是否跨樣本共享取決於層與實作。
+- **Early stopping** 定期保存 checkpoint，依驗證指標選回表現最佳的權重。例如連續三次訓練損失為 0.50、0.36、0.25，驗證損失為 0.55、0.43、0.49，按最低驗證損失應取第二次。
+- **資料分工**：逐字稿把監控曲線的資料稱作 testing set。實作時，用 training set 更新參數、validation set 挑 checkpoint 與超參數，最後以保留的 test set 評估。反覆依同一組資料做選擇，會讓該組分數偏樂觀。
+
+在結尾，講師把本講的固定長度輸入接到下一講的序列問題。文字的詞序、音訊的先後、影片中影格的順序，都可能改變模型應該輸出的答案。
+
+## 自我檢核
+
+先遮住答案，再用紙筆或口頭推導。
+
+<div class="not-prose my-6">
+
+<Recall q="兩個輸入、八個隱藏單元、一個輸出，各層都有 bias，共多少參數？">
+
+第一層 $2×8+8=24$，第二層 $8×1+1=9$，合計 33。
+
+```python title="count_params.py"
+import torch.nn as nn
+
+model = nn.Sequential(
+    nn.Linear(2, 8),  # 2×8 權重 + 8 偏置 = 24
+    nn.ReLU(),
+    nn.Linear(8, 1),  # 8×1 權重 + 1 偏置 = 9
+)
+print(sum(p.numel() for p in model.parameters()))  # 33
+```
+
+</Recall>
+
+<Recall q="把所有隱藏層的 activation 換成恆等函數，增加深度還有什麼效果？">
+多次仿射轉換可合併為一次，無法只靠深度產生非線性分界。
+</Recall>
+
+<Recall q="想把單批次訓練寫成程式，步驟如何排序？">
+
+清掉舊梯度 → 前向預測 → 算損失 → 反向傳播 → 最佳化器更新。
+
+```python title="train_step.py"
+def train_step(model, x, y, loss_fn, optimizer):
+    model.train()
+    optimizer.zero_grad()      # 1. 清掉上一步累積的梯度
+    logits = model(x)          # 2. 前向預測
+    loss = loss_fn(logits, y)  # 3. 算損失
+    loss.backward()            # 4. 反向傳播：填入每個參數的 .grad
+    optimizer.step()           # 5. 依梯度更新參數
+    return loss.item()
+```
+
+</Recall>
+
+<Recall q="訓練 loss 最低的模型適合部署嗎？">
+要看驗證結果挑選模型，再用獨立測試集估計泛化能力。
+</Recall>
+
+</div>
+
+## 來源與延伸閱讀
+
+章節名稱與時間依提供的英文逐字稿整理。矩陣維度推導、自我檢核、驗證損失數列與程式碼範例是補充練習；感知器示意圖依課堂投影片重繪，其餘圖表為本筆記自製。
+
+- [課程影片](https://www.youtube.com/watch?v=II4giR4vOOo)
+- [官方投影片 PDF](https://introtodeeplearning.com/slides/6S191_MIT_DeepLearning_L1.pdf)
+- [全課課表](https://introtodeeplearning.com)

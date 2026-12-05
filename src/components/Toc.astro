@@ -1,0 +1,148 @@
+---
+import type { MarkdownHeading } from 'astro';
+
+interface Props {
+  headings: MarkdownHeading[];
+  /** 'aside' = sticky sidebar on wide screens; 'inline' = collapsible block on small screens. */
+  variant: 'aside' | 'inline';
+}
+
+const { headings, variant } = Astro.props;
+const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+
+{
+  items.length > 0 &&
+    (variant === 'aside' ? (
+      <nav class="toc" aria-label="本頁目錄" data-toc>
+        <p class="toc-label">on this page</p>
+        <ol>
+          {items.map((h) => (
+            <li class:list={[`d${h.depth}`]}>
+              <a href={`#${h.slug}`} data-toc-link={h.slug}>
+                {h.text}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+    ) : (
+      <details class="toc-inline">
+        <summary>目錄 · {items.filter((h) => h.depth === 2).length} 節</summary>
+        <ol>
+          {items.map((h) => (
+            <li class:list={[`d${h.depth}`]}>
+              <a href={`#${h.slug}`}>{h.text}</a>
+            </li>
+          ))}
+        </ol>
+      </details>
+    ))
+}
+
+<style>
+  .toc {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+  .toc-label {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+    margin-bottom: 0.75rem;
+  }
+  .toc ol {
+    border-left: 1px solid var(--border);
+  }
+  .toc a {
+    display: block;
+    margin-left: -1px;
+    padding: 0.3rem 0 0.3rem 0.875rem;
+    border-left: 1px solid transparent;
+    color: var(--fg-muted);
+    transition:
+      color 150ms ease-out,
+      border-color 150ms ease-out;
+  }
+  .toc .d3 a {
+    padding-left: 1.75rem;
+  }
+  .toc a:hover {
+    color: var(--fg);
+  }
+  .toc a[aria-current='true'] {
+    color: var(--accent);
+    border-left-color: var(--accent);
+  }
+
+  .toc-inline {
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+  }
+  .toc-inline summary {
+    cursor: pointer;
+    padding: 0.625rem 0.875rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--fg-muted);
+  }
+  .toc-inline ol {
+    padding: 0 0.875rem 0.75rem;
+  }
+  .toc-inline li {
+    padding-block: 0.2rem;
+  }
+  .toc-inline .d3 {
+    padding-left: 1rem;
+  }
+  .toc-inline a {
+    color: var(--fg-muted);
+  }
+  .toc-inline a:hover {
+    color: var(--accent);
+  }
+</style>
+
+<script>
+  // Highlight the section currently being read.
+  document.querySelectorAll<HTMLElement>('[data-toc]').forEach((toc) => {
+    const links = new Map(
+      [...toc.querySelectorAll<HTMLAnchorElement>('[data-toc-link]')].map((a) => [
+        a.dataset.tocLink!,
+        a,
+      ]),
+    );
+    const headings = [...links.keys()]
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => !!el);
+    if (!headings.length) return;
+
+    const setActive = (id: string) =>
+      links.forEach((a, key) =>
+        key === id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'),
+      );
+
+    const update = () => {
+      // Last heading whose top has passed 30% of the viewport.
+      const line = window.innerHeight * 0.3;
+      let current = headings[0].id;
+      for (const h of headings) {
+        if (h.getBoundingClientRect().top <= line) current = h.id;
+        else break;
+      }
+      setActive(current);
+    };
+
+    let raf = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(update);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    update();
+  });
+</script>

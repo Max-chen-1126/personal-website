@@ -8,7 +8,7 @@ Max 的個人網站：簡短的自我介紹，加上公開課與讀書的系列�
 
 ## 狀態
 
-Phase 1（專案骨架與設計系統）已完成，下一步是 Phase 2（內容模型與閱讀體驗）。進度見 [DESIGN.md §6](DESIGN.md#6-開發階段以完成條件驗收)。
+Phase 1（骨架與設計系統）、Phase 2（內容模型與閱讀體驗）已完成，第一個系列是 MIT 6.S191。下一步是 Phase 3（搜尋、SEO、上線準備）。進度見 [DESIGN.md §6](DESIGN.md#6-開發階段以完成條件驗收)。
 
 ## 技術棧
 
@@ -24,8 +24,12 @@ Phase 1（專案骨架與設計系統）已完成，下一步是 Phase 2（內�
 src/content/
 ├── series/<series>.yaml              # 一個系列（課程 / 書籍 / 主題）
 └── notes/
-    ├── <series>/<NN>-<slug>.md       # 系列中的一章（NN 只用於排序，不會出現在網址）
-    └── standalone/<slug>.md          # 不屬於系列的單篇筆記
+    ├── <series>/<NN>-<slug>.mdx      # 系列中的一章（NN 只用於排序，不會出現在網址）
+    └── standalone/<slug>.mdx         # 不屬於系列的單篇筆記
+
+src/components/
+├── mdx/                              # 通用筆記元件：Callout、Details、Recall、Timestamp、Figure
+└── demos/                            # 課程專屬圖表與互動示範
 ```
 
 ## 本地開發

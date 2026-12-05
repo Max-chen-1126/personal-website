@@ -1,0 +1,55 @@
+---
+interface Props {
+  summary: string;
+  open?: boolean;
+}
+const { summary, open = false } = Astro.props;
+---
+
+<details class="details not-prose" open={open}>
+  <summary>{summary}</summary>
+  <div class="details-body prose prose-site">
+    <slot />
+  </div>
+</details>
+
+<style>
+  .details {
+    margin-block: 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+  }
+  summary {
+    cursor: pointer;
+    list-style: none;
+    padding: 0.75rem 1rem;
+    font-weight: 500;
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary::before {
+    content: '+';
+    font-family: var(--font-mono);
+    color: var(--accent);
+    width: 1ch;
+  }
+  .details[open] > summary::before {
+    content: '−';
+  }
+  summary:hover {
+    background: var(--bg-subtle);
+  }
+  .details-body {
+    padding: 0 1rem 1rem 2.25rem;
+  }
+  .details-body :global(> :first-child) {
+    margin-top: 0;
+  }
+  .details-body :global(> :last-child) {
+    margin-bottom: 0;
+  }
+</style>

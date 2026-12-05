@@ -1,0 +1,57 @@
+---
+import { noteUrl, pad2, type Note } from '../utils/content';
+
+interface Props {
+  prev?: Note;
+  next?: Note;
+}
+const { prev, next } = Astro.props;
+---
+
+{
+  (prev || next) && (
+    <nav class="grid gap-3 sm:grid-cols-2" aria-label="上一篇與下一篇">
+      {prev ? (
+        <a href={noteUrl(prev)} class="card" rel="prev">
+          <span class="dir">← prev · {pad2(prev.data.order ?? 0)}</span>
+          <span class="t">{prev.data.title}</span>
+        </a>
+      ) : (
+        <span class="hidden sm:block" />
+      )}
+      {next && (
+        <a href={noteUrl(next)} class="card text-right" rel="next">
+          <span class="dir">next · {pad2(next.data.order ?? 0)} →</span>
+          <span class="t">{next.data.title}</span>
+        </a>
+      )}
+    </nav>
+  )
+}
+
+<style>
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    transition:
+      border-color 150ms ease-out,
+      background-color 150ms ease-out;
+  }
+  .card:hover {
+    border-color: var(--accent);
+    background: var(--bg-subtle);
+  }
+  .dir {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--fg-muted);
+  }
+  .t {
+    font-weight: 500;
+    line-height: 1.5;
+  }
+</style>

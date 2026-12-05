@@ -1,0 +1,55 @@
+---
+import { formatDate, noteUrl, pad2, type Note } from '../utils/content';
+
+interface Props {
+  note: Note;
+  seriesLabel?: string;
+}
+const { note, seriesLabel } = Astro.props;
+const d = note.data.updated ?? note.data.date;
+---
+
+<a href={noteUrl(note)} class="row group">
+  <time class="date" datetime={d.toISOString()}>{formatDate(d)}</time>
+  <span class="title">
+    {note.data.order !== undefined && <span class="num">{pad2(note.data.order)} / </span>}
+    <span class="transition-colors group-hover:text-accent">{note.data.title}</span>
+  </span>
+  {seriesLabel && <span class="series">{seriesLabel}</span>}
+</a>
+
+<style>
+  .row {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.25rem 1rem;
+    align-items: baseline;
+    padding: 0.625rem 0.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+  @media (min-width: 640px) {
+    .row {
+      grid-template-columns: 6.5rem 1fr auto;
+    }
+  }
+  .date,
+  .series,
+  .num {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--fg-muted);
+  }
+  .num {
+    color: var(--accent);
+  }
+  .title {
+    font-weight: 500;
+    line-height: 1.5;
+    grid-column: 1 / -1;
+  }
+  @media (min-width: 640px) {
+    .title {
+      grid-column: auto;
+    }
+  }
+</style>

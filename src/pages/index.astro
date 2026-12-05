@@ -4,6 +4,14 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import QuickLinks from '../components/QuickLinks.astro';
 import { SITE } from '../config/site';
 import avatar from '../assets/avatar.jpg';
+import SeriesCard from '../components/SeriesCard.astro';
+import NoteRow from '../components/NoteRow.astro';
+import { getAllSeries, getPublishedNotes } from '../utils/content';
+
+const allSeries = await getAllSeries();
+const ongoing = allSeries.filter((s) => s.data.status === 'ongoing');
+const recent = (await getPublishedNotes()).slice(0, 8);
+const label = (id?: string) => allSeries.find((s) => s.id === id)?.data.shortTitle;
 ---
 
 <BaseLayout>
@@ -31,17 +39,37 @@ import avatar from '../assets/avatar.jpg';
     <h2 id="series-heading" class="font-mono text-sm tracking-wide text-fg-muted">
       <span class="text-accent">##</span> 進行中的系列
     </h2>
-    <p class="mt-4 border-l-2 border-border pl-4 font-mono text-sm text-fg-muted">
-      // 第一個系列整理中，敬請期待。
-    </p>
+    {
+      ongoing.length > 0 ? (
+        <div class="mt-4 grid gap-4">
+          {ongoing.map((s) => (
+            <SeriesCard series={s} />
+          ))}
+        </div>
+      ) : (
+        <p class="mt-4 border-l-2 border-border pl-4 font-mono text-sm text-fg-muted">
+          // 第一個系列整理中，敬請期待。
+        </p>
+      )
+    }
   </section>
 
   <section class="mt-14" aria-labelledby="recent-heading">
     <h2 id="recent-heading" class="font-mono text-sm tracking-wide text-fg-muted">
       <span class="text-accent">##</span> 最近更新
     </h2>
-    <p class="mt-4 border-l-2 border-border pl-4 font-mono text-sm text-fg-muted">
-      // 尚無筆記。
-    </p>
+    {
+      recent.length > 0 ? (
+        <div class="mt-4 border-t border-border">
+          {recent.map((n) => (
+            <NoteRow note={n} seriesLabel={label(n.data.series?.id)} />
+          ))}
+        </div>
+      ) : (
+        <p class="mt-4 border-l-2 border-border pl-4 font-mono text-sm text-fg-muted">
+          // 尚無筆記。
+        </p>
+      )
+    }
   </section>
 </BaseLayout>
