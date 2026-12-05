@@ -9,6 +9,17 @@ export const SITE = {
   bio: '目前一邊接案、一邊攻讀碩士。這裡整理我的學習筆記與實作紀錄，主題涵蓋 Cloud / AI / Dev。',
   lang: 'zh-Hant',
   repo: 'https://github.com/Max-chen-1126/personal-website',
+  /**
+   * giscus comments (DESIGN.md §7.1). Comments stay hidden until `categoryId` is set:
+   * enable Discussions on the repo, install https://github.com/apps/giscus, then copy the
+   * category ID from https://giscus.app.
+   */
+  giscus: {
+    repo: 'Max-chen-1126/personal-website',
+    repoId: 'R_kgDOWHhXFQ',
+    category: 'Comments',
+    categoryId: '',
+  },
   links: [
     { label: 'GitHub', href: 'https://github.com/Max-chen-1126' },
     { label: 'LinkedIn', href: 'https://www.linkedin.com/in/maxchen1126/' },
@@ -16,6 +27,6 @@ export const SITE = {
   ] satisfies SiteLink[],
   nav: [
     { label: 'series', href: '/series/' },
-    // Phase 3: { label: 'tags', href: '/tags/' },
+    { label: 'tags', href: '/tags/' },
   ] satisfies SiteLink[],
 } as const;

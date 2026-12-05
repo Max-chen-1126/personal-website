@@ -1,0 +1,77 @@
+---
+import { SITE } from '../config/site';
+
+const { repo, repoId, category, categoryId } = SITE.giscus;
+const enabled = Boolean(repo && repoId && categoryId);
+---
+
+{
+  enabled && (
+    <section class="comments" aria-labelledby="comments-h" data-pagefind-ignore>
+      <h2 id="comments-h" class="font-mono text-sm text-fg-muted">
+        <span class="text-accent">##</span> 留言與勘誤
+      </h2>
+      <p class="mt-2 text-sm text-fg-muted">
+        發現錯誤或有補充？用 GitHub 帳號留言即可，留言會存在本站 repo 的 Discussions。
+      </p>
+      <div
+        class="giscus mt-6"
+        data-repo={repo}
+        data-repo-id={repoId}
+        data-category={category}
+        data-category-id={categoryId}
+      />
+    </section>
+  )
+}
+
+<script>
+  // giscus' own script is loaded only when the comments section scrolls into view.
+  const host = document.querySelector<HTMLElement>('.giscus');
+  const theme = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+
+  if (host) {
+    const load = () => {
+      const s = document.createElement('script');
+      s.src = 'https://giscus.app/client.js';
+      s.async = true;
+      s.crossOrigin = 'anonymous';
+      const attrs: Record<string, string> = {
+        'data-repo': host.dataset.repo!,
+        'data-repo-id': host.dataset.repoId!,
+        'data-category': host.dataset.category!,
+        'data-category-id': host.dataset.categoryId!,
+        'data-mapping': 'pathname',
+        'data-strict': '1',
+        'data-reactions-enabled': '1',
+        'data-emit-metadata': '0',
+        'data-input-position': 'top',
+        'data-theme': theme(),
+        'data-lang': 'zh-TW',
+        'data-loading': 'lazy',
+      };
+      Object.entries(attrs).forEach(([k, v]) => s.setAttribute(k, v));
+      host.appendChild(s);
+    };
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          io.disconnect();
+          load();
+        }
+      },
+      { rootMargin: '400px' },
+    );
+    io.observe(host);
+
+    // Keep giscus in sync with the site theme toggle.
+    new MutationObserver(() => {
+      const frame = document.querySelector<HTMLIFrameElement>('iframe.giscus-frame');
+      frame?.contentWindow?.postMessage(
+        { giscus: { setConfig: { theme: theme() } } },
+        'https://giscus.app',
+      );
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  }
+</script>

@@ -14,7 +14,7 @@ const { title, caption, interactive = false, class: className } = Astro.props;
     <span class="demo-title">{title}</span>
     {interactive && <span class="demo-badge">interactive</span>}
   </header>
-  <div class="demo-body">
+  <div class="demo-body" data-pagefind-ignore>
     <slot />
   </div>
   {caption && <figcaption class="demo-caption">{caption}</figcaption>}

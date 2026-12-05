@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && pagefind --site dist --exclude-selectors .katex-mathml",
     "preview": "astro preview",
     "astro": "astro",
     "check": "astro check"
@@ -16,18 +16,24 @@
   "dependencies": {
     "@astrojs/markdown-remark": "^7.3.10",
     "@astrojs/mdx": "^8.1.6",
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.7",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "astro": "^7.4.14",
     "astro-expressive-code": "^0.44.4",
     "katex": "^0.16.47",
     "rehype-autolink-headings": "^7.1.0",
     "rehype-katex": "^7.0.1",
-    "remark-math": "^6.0.0"
+    "rehype-parse": "^9.0.1",
+    "rehype-stringify": "^10.0.1",
+    "remark-math": "^6.0.0",
+    "unified": "^11.0.5"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@tailwindcss/typography": "^0.5.20",
     "@tailwindcss/vite": "^4.3.5",
+    "pagefind": "^1.6.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3"
   }

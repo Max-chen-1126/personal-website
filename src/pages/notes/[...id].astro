@@ -5,6 +5,8 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import Toc from '../../components/Toc.astro';
 import SeriesNav from '../../components/SeriesNav.astro';
 import ChapterList from '../../components/ChapterList.astro';
+import Comments from '../../components/Comments.astro';
+import { SITE } from '../../config/site';
 import {
   formatDate,
   getPublishedNotes,
@@ -13,6 +15,7 @@ import {
   pad2,
   readingMinutes,
   seriesUrl,
+  tagUrl,
   totalChapters,
   type Note,
 } from '../../utils/content';
@@ -38,18 +41,34 @@ const prev = idx > 0 ? siblings[idx - 1] : undefined;
 const next = idx >= 0 && idx < siblings.length - 1 ? siblings[idx + 1] : undefined;
 const total = series ? totalChapters(series, siblings) : 0;
 const minutes = readingMinutes(note.body);
+const editUrl = note.filePath ? `${SITE.repo}/edit/main/${note.filePath}` : undefined;
 const pageTitle = series
   ? `${series.data.shortTitle ?? series.data.title} L${data.order} · ${data.title}`
   : data.title;
 ---
 
-<BaseLayout title={pageTitle} description={data.description} width="wide" ogType="article">
+<BaseLayout
+  title={pageTitle}
+  description={data.description}
+  width="wide"
+  article={{
+    published: data.date,
+    modified: data.updated,
+    tags: data.tags,
+    section: series?.data.shortTitle ?? series?.data.title,
+  }}
+>
   <div class="grid gap-x-12 xl:grid-cols-[minmax(0,1fr)_42rem_minmax(0,1fr)]">
-    <article class="mx-auto w-full max-w-[42rem] min-w-0 xl:col-start-2">
+    <article
+      class="mx-auto w-full max-w-[42rem] min-w-0 xl:col-start-2"
+      data-pagefind-body
+      data-pagefind-meta={series ? `series:${series.data.shortTitle ?? series.data.title}` : undefined}
+    >
       <header class="mb-10">
         {
           series && (
             <a
+              data-pagefind-ignore
               href={seriesUrl(series)}
               class="font-mono text-xs text-fg-muted transition-colors hover:text-accent"
             >
@@ -64,7 +83,10 @@ const pageTitle = series
         </h1>
         <p class="mt-4 text-lg leading-relaxed text-fg-muted">{data.description}</p>
 
-        <div class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs text-fg-muted">
+        <div
+          class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs text-fg-muted"
+          data-pagefind-ignore
+        >
           <time datetime={data.date.toISOString()}>{formatDate(data.date)}</time>
           {
             data.updated && (
@@ -91,7 +113,7 @@ const pageTitle = series
         </div>
       </header>
 
-      <div class="mb-10 xl:hidden">
+      <div class="mb-10 xl:hidden" data-pagefind-ignore>
         <Toc headings={headings} variant="inline" />
       </div>
 
@@ -99,16 +121,37 @@ const pageTitle = series
         <Content />
       </div>
 
-      <footer class="mt-16 flex flex-col gap-10">
-        {
-          data.tags.length > 0 && (
-            <ul class="flex flex-wrap gap-2 font-mono text-xs text-fg-muted" aria-label="標籤">
-              {data.tags.map((t) => (
-                <li class="rounded-md border border-border px-2 py-0.5">#{t}</li>
-              ))}
-            </ul>
-          )
-        }
+      <footer class="mt-16 flex flex-col gap-10" data-pagefind-ignore>
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          {
+            data.tags.length > 0 && (
+              <ul class="flex flex-wrap gap-2 font-mono text-xs text-fg-muted" aria-label="標籤">
+                {data.tags.map((t) => (
+                  <li>
+                    <a
+                      href={tagUrl(t)}
+                      class="inline-block rounded-md border border-border px-2 py-0.5 transition-colors hover:border-accent hover:text-accent"
+                    >
+                      #{t}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )
+          }
+          {
+            editUrl && (
+              <a
+                href={editUrl}
+                rel="noopener"
+                target="_blank"
+                class="font-mono text-xs text-fg-muted transition-colors hover:text-accent"
+              >
+                發現錯誤？在 GitHub 上建議修改 ↗
+              </a>
+            )
+          }
+        </div>
 
         <SeriesNav prev={prev} next={next} />
 
@@ -125,6 +168,8 @@ const pageTitle = series
             </details>
           )
         }
+
+        <Comments />
       </footer>
     </article>
 

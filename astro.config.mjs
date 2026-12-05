@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
+import sitemap from '@astrojs/sitemap';
 import expressiveCode from 'astro-expressive-code';
 import { unified, rehypeHeadingIds } from '@astrojs/markdown-remark';
 import remarkMath from 'remark-math';
@@ -29,7 +30,12 @@ export default defineConfig({
           rehypeAutolinkHeadings,
           {
             behavior: 'prepend',
-            properties: { className: ['heading-anchor'], ariaHidden: 'true', tabIndex: -1 },
+            properties: {
+              className: ['heading-anchor'],
+              ariaHidden: 'true',
+              tabIndex: -1,
+              dataPagefindIgnore: '',
+            },
             content: { type: 'text', value: '#' },
           },
         ],
@@ -58,6 +64,7 @@ export default defineConfig({
       },
     }),
     mdx(),
+    sitemap(),
   ],
   vite: {
     plugins: [tailwindcss()],

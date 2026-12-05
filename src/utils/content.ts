@@ -65,3 +65,14 @@ export function readingMinutes(body = ''): number {
     .length;
   return Math.max(1, Math.round(cjk / 400 + words / 220));
 }
+
+export const tagUrl = (tag: string) => `/tags/${encodeURIComponent(tag)}/`;
+
+/** Tag → notes, sorted by most-used tag first. */
+export async function getTagIndex(): Promise<[string, Note[]][]> {
+  const map = new Map<string, Note[]>();
+  for (const note of await getPublishedNotes()) {
+    for (const tag of note.data.tags) map.set(tag, [...(map.get(tag) ?? []), note]);
+  }
+  return [...map.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+}

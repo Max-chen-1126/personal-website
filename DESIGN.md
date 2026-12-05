@@ -226,7 +226,7 @@
 |---|---|
 | `title`、`description`、`date`、`updated?` | `description` 必填，用於 SEO 與列表 |
 | `series?` + `order?` | 指向系列；有 `series` 就必須有 `order` |
-| `tags` | 標籤（Phase 3 才有標籤頁） |
+| `tags` | 標籤，產生 `/tags/[tag]/` |
 | `draft` | `true` 時只在 `npm run dev` 出現 |
 | `video?`、`slides?` | 課程影片與投影片；`<Timestamp>` 依 `video` 產生時間點連結 |
 | `cover?` | 封面圖（目前未使用） |
@@ -315,12 +315,13 @@ System Design Interview Vol.1          ██░░░░░░░░  2/12
 
 ### Phase 3 — 搜尋、SEO、上線準備
 
-- [ ] Pagefind + `Cmd/Ctrl + K` dialog（確認中文搜尋可用）
-- [ ] RSS（全文）：產生 `/rss.xml`、`<head>` 加 `<link rel="alternate" type="application/rss+xml">`、頁尾加回 rss 連結
-- [ ] sitemap、`<SEO>`（canonical、OG、共用 OG 圖）
-- [ ] 標籤頁 `/tags/`、`/tags/[tag]/`，並在 `site.ts` 的 `nav` 加回 tags（404 頁已在 Phase 1 完成）
-- [ ] giscus 留言 + 「在 GitHub 上建議修改」連結（§7.1）
-- [ ] GitHub Actions：`astro check` + build
+- [x] Pagefind + `Cmd/Ctrl + K`（或 `/`）自製 dialog：用 Pagefind JS API，結果直接跳到命中最多的段落；時間戳、標題錨點、KaTeX MathML 不進索引
+- [x] RSS（全文）：`/rss.xml` 用 container API 渲染 MDX，互動示範換成「到網站上查看」連結；`<head>` 有 alternate link，頁尾有 rss 連結
+- [x] sitemap、`<SEO>`（canonical、OG / Twitter、article meta、JSON-LD、共用 OG 圖 `public/og.png`，由 `scripts/og-image.mjs` 產生）、`robots.txt`
+- [x] 標籤頁 `/tags/`、`/tags/[tag]/`，`site.ts` 的 `nav` 加回 tags
+- [x] giscus 留言（捲到附近才載入、跟著主題切換）+「在 GitHub 上建議修改」連結；`categoryId` 填入前留言區不顯示（§7.1）
+- [x] GitHub Actions：`npm ci` → `astro check` → build → 確認 Pagefind 索引存在；Node 版本讀 `.node-version`
+- [ ] 上線後用 opengraph.xyz 之類的工具確認分享卡片（Phase 4 部署後）
 - **完成條件**：搜尋中文關鍵字能找到內容；在 opengraph.xyz 之類的工具預覽分享卡片正常。
 
 ### Phase 4 — 部署與網域
@@ -430,6 +431,11 @@ draft: false
 | 2026-12-05 | 互動示範用原生 JS，圖表 build 時算成 SVG | 不引入 UI framework 與圖表 library，筆記頁 gzip 後約 35 KB |
 | 2026-12-05 | 投影片圖片改用元件重繪 | 避免在 public repo 放有版權的截圖；重繪後也能跟著深淺色切換 |
 | 2026-12-05 | tags 導覽先隱藏，Phase 3 再加回 | 標籤頁還沒做，避免連到 404 |
+| 2026-12-05 | 搜尋用 Pagefind JS API + 自製 dialog，不用 Default UI | 樣式與鍵盤操作跟全站一致，可直接跳到段落 |
+| 2026-12-05 | RSS 輸出全文，用 Astro container API 渲染 MDX | 閱讀器能看完整筆記；互動示範換成連回網站的連結 |
+| 2026-12-05 | OG 圖先用全站共用的一張靜態圖（sharp 腳本產生） | 每篇動態產生的成本不值得，之後有需要再做 |
+| 2026-12-05 | KaTeX 的 MathML 不進搜尋索引 | 否則摘要會出現原始 TeX |
+| 2026-12-05 | CI 只做 check + build，部署交給 Cloudflare | 部署設定在 Phase 4 |
 
 ## 10. 待決定事項
 

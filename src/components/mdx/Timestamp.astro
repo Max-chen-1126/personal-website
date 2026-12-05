@@ -21,12 +21,21 @@ if (video) {
 
 {
   href ? (
-    <a href={href} class="timestamp" rel="noopener" target="_blank" title={`在影片 ${at} 處開始播放`}>
+    <a
+      href={href}
+      class="timestamp"
+      rel="noopener"
+      target="_blank"
+      title={`在影片 ${at} 處開始播放`}
+      data-pagefind-ignore
+    >
       <span aria-hidden="true">▶</span>
       {at}
     </a>
   ) : (
-    <span class="timestamp">{at}</span>
+    <span class="timestamp" data-pagefind-ignore>
+      {at}
+    </span>
   )
 }
 
