@@ -172,7 +172,7 @@ const slides = series?.kind === 'course' ? await ask('投影片網址', { flag: 
 rl.close();
 
 // ── write ───────────────────────────────────────────────────────────────────
-const dir = series ? join(NOTES_DIR, series.id) : NOTES_DIR;
+const dir = join(NOTES_DIR, series ? series.id : 'standalone'); // tests/static/content.test.mjs
 const file = join(dir, series ? `${String(order).padStart(2, '0')}-${slug}.mdx` : `${slug}.mdx`);
 if (existsSync(file)) fail(`檔案已存在：${relative(root, file)}`);
 
