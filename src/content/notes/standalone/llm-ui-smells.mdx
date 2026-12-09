@@ -1,0 +1,75 @@
+---
+title: "LLM UI Smells：用 LLM 做 UI 時要避開的味道"
+description: "整理 Taylor Finley 的 LLM UI Smells 清單與討論，記下之後讓 LLM 做 UI 時的檢查重點。"
+date: 2026-12-09
+tags: [llm, ui, design]
+draft: false
+---
+
+## 參考資料
+
+- Taylor Finley，[LLM UI Smells & How to Avoid Them](https://gist.github.com/birep/bb865b2799d3f86d55fde62d7911afbb)（GitHub Gist，原文與留言）
+- Simon Willison，[LLM UI Smells & How to Avoid Them](https://simonwillison.net/2026/Dec/7/llm-ui-smells/)（他的部落格短評）
+- [Hacker News 討論串](https://news.ycombinator.com/item?id=50783703)
+- Ahmad Shadeed，[The web is losing its personality](https://ishadeed.com/article/web-personality/)（討論裡有人貼的，講怎麼做出有個性的頁面）
+- Mike Lacher，[Slopstrap](https://slopstrap.mikelacher.com/)（反諷用的元件庫，把這些味道全部做成元件，當反面教材看）
+
+## 重點
+
+### 一個判斷標準
+
+- 每個邊框、陰影、動畫、顏色，都要說得出它在幫使用者做什麼：看懂層級、知道狀態變了、找到下一步。說不出來就刪。
+- 更快的問法：如果這頁要我自己手寫 CSS，我還會留這個東西嗎？不會就刪。
+
+### 為什麼 LLM 會這樣做
+
+- 它給的是平均值。沒給方向時，會回到過去幾年 Tailwind 教學和 Dribbble 作品的平均長相。
+- 標註的人看得快，第一眼越華麗分數越高，模型就學會多加裝飾。
+- 你跟它講的實作細節，它會直接寫進畫面給使用者看。
+
+### 八種常見的味道
+
+- 標題上方的等寬小字標籤，像 `01 // OVERVIEW`。標題本身講得清楚就不需要。
+- 把技術細節寫給使用者看：「100% 在瀏覽器處理」、用了什麼框架，或把資料庫欄位直接變成按鈕文字。
+- 一直在閃的綠點、`ACTIVE`、`VERIFIED`。正常狀態不用標，只有出錯、斷線、同步中這種例外才標。
+- 靛紫色主按鈕、斜角漸層、背景一團模糊光暈。用中性色加一個有意識選的強調色就好。
+- 卡片裡面再放卡片，或頂部有一條彩色凸起的「指甲」卡片。改用留白、分隔線、字級來分區塊。
+- 標題、按鈕、導覽前面塞 emoji。需要圖示就用同一套線條圖示庫，而且要有意義。
+- 行銷腔：賦能、解鎖、釋放潛能。還有按鈕旁邊再寫一句話解釋這個按鈕。直接寫它做什麼就好。
+- 為了避開紫色，又跑去米色紙張、襯線字、陶土色、`//` 這一套。只是換了另一個公式，風格要跟內容和領域相符。
+
+### 討論裡值得記的
+
+- 副標在講畫面上已經看得到的事，例如表格已經照營收排好了，上面還寫「依營收排序」。這也是把指令洩漏到畫面上。
+- 正常狀態應該很無聊，只有需要注意的東西才亮起來。飛機駕駛艙和控制室的介面就是這樣設計的。
+- 別想一次生成到位。先定好設計系統或畫草圖，再讓它一步一步做，每步都看過。
+- 先寫內容，再做設計。先想清楚這個品牌像什麼人、什麼東西，再去挑字體、圖片和配色。
+- 導覽、按鈕、表單維持大家熟悉的樣子；個性放在字體、圖片、插畫上。
+- 不要用 `→` 這種文字箭頭當圖示，也不要讓 LLM 自己畫 logo 的 SVG。
+- Agent 的行為也有同樣的問題：專案檔案裡查得到的事不要再問使用者；使用者說「聽起來不錯」不代表可以直接發布、寄信或花錢。
+- 也有人持反對意見：平均值的介面至少好懂、可預期。當起點沒問題，但要自己改到符合內容。
+- 這份清單原本是寫給 agent 看的，不是寫給人看的，作者的用法是做完畫面後丟給 agent 做一輪檢查。Simon 拿去檢查自己的專案，抓到了一個漏掉的問題。
+
+## 後續使用
+
+可以直接貼進 `AGENTS.md`、`CLAUDE.md` 或其他 agent 指令：
+
+```md
+## UI and copy rules
+- Every border, shadow, animation and color must show hierarchy or a state change. If it doesn't, remove it.
+- Test: would I keep this element if I had to hand-write the CSS? If not, remove it.
+- No eyebrow labels above headings (no `01 // OVERVIEW`, no `## Section`, no terminal prompts like `$ ls`).
+- Badges only for exceptional or in-progress states (error, offline, syncing). No badges or pulsing dots for normal states.
+- Palette: neutrals plus one deliberate accent that fits the domain. No indigo/violet default, no gradients or glow blobs,
+  and no cream paper + serif + terracotta + `//` substitute either.
+- Separate content with whitespace, dividers and type size. No cards inside cards.
+- No emoji in headings, buttons or navigation. Use one icon library, and only when the icon helps scanning.
+  Don't use text arrows (→) as icons. Don't draw logos as hand-written SVG.
+- Copy: plain verbs and nouns that describe what the thing does. No "elevate / unlock / supercharge / seamless".
+  Don't explain a button next to the button. Don't caption what the screen already shows.
+- Never put implementation details or my instructions to you into user-facing text
+  (no "processed in your browser", "built with X", database field names).
+- Keep UI labels in the site's language.
+- Work in small steps: agree on the design system first, then build one screen at a time and let me review it.
+- After building UI, audit it against these rules and list what you would remove.
+```
