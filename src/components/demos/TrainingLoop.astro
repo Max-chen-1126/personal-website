@@ -15,6 +15,10 @@ type Key = keyof typeof nodes;
 const card = (k: Key) =>
   `<div class="n">${nodes[k].n}</div><div class="t">${nodes[k].t}</div><div class="d">${nodes[k].d}</div>`;
 
+// Direction is drawn as a line + arrowhead; flipped in CSS for left / up.
+const lineH = `<svg class="ln" viewBox="0 0 40 8" width="40" height="8" aria-hidden="true"><path d="M0 4H39M35 1l4 3-4 3" /></svg>`;
+const lineV = `<svg class="ln" viewBox="0 0 8 16" width="8" height="16" aria-hidden="true"><path d="M4 0V15M1 11l3 4 3-4" /></svg>`;
+
 // Mobile reading order: the training loop, then the side branch.
 const sequence: { k: Key; next?: string }[] = [
   { k: 'data', next: '取出特徵' },
@@ -27,24 +31,24 @@ const sequence: { k: Key; next?: string }[] = [
 ---
 
 <DemoFrame
-  title="fig · 一輪訓練的資料流"
-  caption="01 → 05 是每個 mini-batch 都會跑的訓練迴圈：最佳化器更新完權重，下一批資料又回到前向傳播。06 不參與更新，只定期檢查模型能否泛化。"
+  title="一輪訓練的資料流"
+  caption="01 到 05 是每個 mini-batch 都會跑的訓練迴圈：最佳化器更新完權重，下一批資料又回到前向傳播。06 不參與更新，只定期檢查模型能否泛化。"
 >
   <!-- Desktop: 2 × 3 loop -->
   <div class="loop hidden sm:grid">
     <div class="node" style="grid-area: a"><Fragment set:html={card('data')} /></div>
-    <div class="arrow h" style="grid-area: ab">取出特徵 →</div>
+    <div class="arrow h" style="grid-area: ab">取出特徵<Fragment set:html={lineH} /></div>
     <div class="node" style="grid-area: b"><Fragment set:html={card('forward')} /></div>
-    <div class="arrow h" style="grid-area: bc">比較預測與標記 →</div>
+    <div class="arrow h" style="grid-area: bc">比較預測與標記<Fragment set:html={lineH} /></div>
     <div class="node" style="grid-area: c"><Fragment set:html={card('loss')} /></div>
 
-    <div class="arrow v hot" style="grid-area: eb">↑ 下一個 mini-batch</div>
-    <div class="arrow v" style="grid-area: cd">↓ 對損失微分</div>
+    <div class="arrow v up hot" style="grid-area: eb"><Fragment set:html={lineV} />下一個 mini-batch</div>
+    <div class="arrow v" style="grid-area: cd"><Fragment set:html={lineV} />對損失微分</div>
 
     <div class="node muted" style="grid-area: f"><Fragment set:html={card('valid')} /></div>
-    <div class="arrow h" style="grid-area: fe">← 定期評估</div>
+    <div class="arrow h left" style="grid-area: fe">定期評估<Fragment set:html={lineH} /></div>
     <div class="node hot" style="grid-area: e"><Fragment set:html={card('optim')} /></div>
-    <div class="arrow h" style="grid-area: ed">← 傳回梯度</div>
+    <div class="arrow h left" style="grid-area: ed">傳回梯度<Fragment set:html={lineH} /></div>
     <div class="node" style="grid-area: d"><Fragment set:html={card('backprop')} /></div>
   </div>
 
@@ -56,8 +60,13 @@ const sequence: { k: Key; next?: string }[] = [
           <div class:list={['node', { hot: s.k === 'optim', muted: s.k === 'valid' }]}>
             <Fragment set:html={card(s.k)} />
           </div>
-          {s.k === 'optim' && <div class="arrow v hot pt-1.5">↻ 下一個 mini-batch 回到 02</div>}
-          {s.next && <div class="arrow v py-1.5">↓ {s.next}</div>}
+          {s.k === 'optim' && <div class="arrow v hot pt-1.5">下一個 mini-batch 回到 02</div>}
+          {s.next && (
+            <div class="arrow v py-1.5">
+              <Fragment set:html={lineV} />
+              {s.next}
+            </div>
+          )}
         </li>
       ))
     }
@@ -75,17 +84,14 @@ const sequence: { k: Key; next?: string }[] = [
     align-items: stretch;
   }
   .node {
-    border: 1px solid var(--border);
-    border-radius: 0.5rem;
-    padding: 0.625rem 0.75rem;
-    background: var(--bg);
+    padding: 0.5rem 0.25rem;
   }
-  .node.hot {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 7%, var(--bg));
+  .node.hot :global(.t) {
+    color: var(--accent);
   }
-  .node.muted {
-    border-style: dashed;
+  .node.muted :global(.t),
+  .node.muted :global(.n) {
+    color: var(--fg-muted);
   }
   .node :global(.n) {
     font-family: var(--font-mono);
@@ -104,21 +110,37 @@ const sequence: { k: Key; next?: string }[] = [
     color: var(--fg-muted);
   }
   .arrow {
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.75rem;
     color: var(--fg-muted);
     white-space: nowrap;
   }
+  .arrow :global(.ln) {
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
   .arrow.h {
+    flex-direction: column;
     align-self: center;
     padding-inline: 0.5rem;
     max-width: 6.5rem;
     white-space: normal;
     text-align: center;
   }
+  .arrow.left :global(.ln),
+  .arrow.up :global(.ln) {
+    transform: scale(-1, -1);
+  }
   .arrow.v {
     align-self: center;
     justify-self: center;
+    gap: 0.5rem;
   }
   .arrow.hot {
     color: var(--accent);

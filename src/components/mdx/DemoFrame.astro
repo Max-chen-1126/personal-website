@@ -12,7 +12,7 @@ const { title, caption, interactive = false, class: className } = Astro.props;
 <figure class:list={['demo not-prose', className]}>
   <header class="demo-head">
     <span class="demo-title">{title}</span>
-    {interactive && <span class="demo-badge">interactive</span>}
+    {interactive && <span class="demo-badge">可操作</span>}
   </header>
   <div class="demo-body" data-pagefind-ignore>
     <slot />
@@ -36,19 +36,16 @@ const { title, caption, interactive = false, class: className } = Astro.props;
     padding: 0.5rem 0.875rem;
     border-bottom: 1px solid var(--border);
     background: var(--bg-subtle);
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    color: var(--fg-muted);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--fg);
   }
   .demo-badge {
     flex-shrink: 0;
     white-space: nowrap;
-    color: var(--accent);
-  }
-  .demo-badge::before {
-    content: '● ';
-    font-size: 0.6rem;
-    vertical-align: 0.15em;
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--fg-muted);
   }
   .demo-body {
     padding: 1rem;

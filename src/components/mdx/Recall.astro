@@ -9,7 +9,7 @@ const { q } = Astro.props;
 <details class="recall not-prose">
   <summary>
     <span class="recall-q">{q}</span>
-    <span class="recall-hint" aria-hidden="true">show</span>
+    <span class="recall-hint" aria-hidden="true">看答案</span>
   </summary>
   <div class="recall-a prose prose-site">
     <slot />
@@ -47,8 +47,7 @@ const { q } = Astro.props;
   }
   .recall-hint {
     flex-shrink: 0;
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     color: var(--fg-muted);
   }
   .recall[open] .recall-hint {

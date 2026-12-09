@@ -7,11 +7,11 @@ interface Props {
 }
 
 const LABEL: Record<Kind, string> = {
-  note: 'note',
-  tip: 'tip',
-  warn: 'warning',
-  summary: 'tl;dr',
-  question: 'question',
+  note: '補充',
+  tip: '提示',
+  warn: '注意',
+  summary: '重點',
+  question: '想一想',
 };
 
 const { type = 'note', title } = Astro.props;
@@ -19,8 +19,7 @@ const { type = 'note', title } = Astro.props;
 
 <aside class:list={['callout not-prose', `callout-${type}`]} role="note">
   <p class="callout-label">
-    <span aria-hidden="true">//</span>
-    {LABEL[type]}{title && <span class="callout-title"> — {title}</span>}
+    {LABEL[type]}{title && <span class="callout-title">：{title}</span>}
   </p>
   <div class="callout-body prose prose-site">
     <slot />
@@ -44,9 +43,8 @@ const { type = 'note', title } = Astro.props;
     --c: var(--fg-muted);
   }
   .callout-label {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.02em;
+    font-size: 0.875rem;
+    font-weight: 600;
     color: var(--c);
     margin-bottom: 0.25rem;
   }

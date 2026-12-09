@@ -9,15 +9,12 @@ const done = all.filter((s) => s.data.status === 'completed');
 ---
 
 <BaseLayout title="Series" description="公開課與讀書的系列筆記。">
-  <h1 class="font-mono text-sm text-fg-muted"><span class="text-accent">$</span> ls series/</h1>
-  <p class="mt-3 text-2xl font-semibold tracking-tight">系列筆記</p>
+  <h1 class="text-2xl font-semibold tracking-tight">系列筆記</h1>
   <p class="mt-2 text-fg-muted">一門課、一本書或一個主題，按章節順序整理。</p>
 
   <section class="mt-10" aria-labelledby="active-h">
-    <h2 id="active-h" class="font-mono text-sm text-fg-muted">
-      <span class="text-accent">##</span> 進行中
-    </h2>
-    <div class="mt-4 grid gap-4">
+    <h2 id="active-h" class="text-lg font-semibold tracking-tight">進行中</h2>
+    <div class="mt-2 border-t border-border">
       {active.map((s) => <SeriesCard series={s} />)}
     </div>
   </section>
@@ -25,10 +22,8 @@ const done = all.filter((s) => s.data.status === 'completed');
   {
     done.length > 0 && (
       <section class="mt-12" aria-labelledby="done-h">
-        <h2 id="done-h" class="font-mono text-sm text-fg-muted">
-          <span class="text-accent">##</span> 已完成
-        </h2>
-        <div class="mt-4 grid gap-4">
+        <h2 id="done-h" class="text-lg font-semibold tracking-tight">已完成</h2>
+        <div class="mt-2 border-t border-border">
           {done.map((s) => (
             <SeriesCard series={s} />
           ))}

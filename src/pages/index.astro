@@ -30,34 +30,29 @@ const label = (id?: string) => allSeries.find((s) => s.id === id)?.data.shortTit
       <h1 class="text-2xl leading-snug font-semibold tracking-tight text-balance sm:text-[1.7rem]">
         {SITE.intro}
       </h1>
-      <p class="text-fg-muted">{SITE.bio}</p>
       <QuickLinks />
     </div>
   </section>
 
   <section class="mt-20" aria-labelledby="series-heading">
-    <h2 id="series-heading" class="font-mono text-sm tracking-wide text-fg-muted">
-      <span class="text-accent">##</span> 進行中的系列
-    </h2>
+    <h2 id="series-heading" class="text-lg font-semibold tracking-tight">進行中的系列</h2>
     {
       ongoing.length > 0 ? (
-        <div class="mt-4 grid gap-4">
+        <div class="mt-2 border-t border-border">
           {ongoing.map((s) => (
             <SeriesCard series={s} />
           ))}
         </div>
       ) : (
-        <p class="mt-4 border-l-2 border-border pl-4 font-mono text-sm text-fg-muted">
-          // 第一個系列整理中，敬請期待。
+        <p class="mt-4 text-sm text-fg-muted">
+          第一個系列整理中。
         </p>
       )
     }
   </section>
 
   <section class="mt-14" aria-labelledby="recent-heading">
-    <h2 id="recent-heading" class="font-mono text-sm tracking-wide text-fg-muted">
-      <span class="text-accent">##</span> 最近更新
-    </h2>
+    <h2 id="recent-heading" class="text-lg font-semibold tracking-tight">最近更新</h2>
     {
       recent.length > 0 ? (
         <div class="mt-4 border-t border-border">
@@ -66,8 +61,8 @@ const label = (id?: string) => allSeries.find((s) => s.id === id)?.data.shortTit
           ))}
         </div>
       ) : (
-        <p class="mt-4 border-l-2 border-border pl-4 font-mono text-sm text-fg-muted">
-          // 尚無筆記。
+        <p class="mt-4 text-sm text-fg-muted">
+          還沒有筆記。
         </p>
       )
     }
