@@ -8,9 +8,9 @@ const isActive = (href: string) => path === href || path.startsWith(href);
 ---
 
 <header class="site-header border-b border-border">
-  <div class="mx-auto flex h-14 max-w-3xl items-center justify-between gap-4 px-5 font-mono text-sm">
-    <a href="/" class="group flex items-baseline gap-0.5 font-medium tracking-tight text-fg">
-      <span class="text-fg-muted transition-colors group-hover:text-accent">~/</span>{SITE.title}
+  <div class="mx-auto flex h-14 max-w-3xl items-center justify-between gap-4 px-5 text-sm">
+    <a href="/" class="font-semibold tracking-tight text-fg transition-colors hover:text-accent">
+      {SITE.title}
     </a>
     <nav aria-label="主要導覽" class="flex items-center gap-1">
       {

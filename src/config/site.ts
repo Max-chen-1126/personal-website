@@ -3,10 +3,9 @@ export type SiteLink = { label: string; href: string };
 export const SITE = {
   url: 'https://weilingchen.fyi',
   title: 'weilingchen.fyi',
-  description: 'Max 的學習筆記：公開課與讀書的系列整理，主題涵蓋 Cloud / AI / Dev。',
+  description: 'Max 上公開課與讀書時整理的中文筆記，依課程章節排列。',
   author: 'Max',
-  intro: "Hi 👋, I'm Max — a SWE & consultant from Taiwan, currently building Generative AI projects.",
-  bio: '目前一邊接案、一邊攻讀碩士。這裡整理我的學習筆記與實作紀錄，主題涵蓋 Cloud / AI / Dev。',
+  intro: "Hi, I'm Max — a SWE & consultant from Taiwan.",
   lang: 'zh-Hant',
   repo: 'https://github.com/Max-chen-1126/personal-website',
   /**
@@ -26,7 +25,7 @@ export const SITE = {
     { label: 'Email', href: 'mailto:hi@weilingchen.fyi' },
   ] satisfies SiteLink[],
   nav: [
-    { label: 'series', href: '/series/' },
-    { label: 'tags', href: '/tags/' },
+    { label: '系列', href: '/series/' },
+    { label: '標籤', href: '/tags/' },
   ] satisfies SiteLink[],
 } as const;

@@ -8,12 +8,8 @@ const enabled = Boolean(repo && repoId && categoryId);
 {
   enabled && (
     <section class="comments" aria-labelledby="comments-h" data-pagefind-ignore>
-      <h2 id="comments-h" class="font-mono text-sm text-fg-muted">
-        <span class="text-accent">##</span> 留言與勘誤
-      </h2>
-      <p class="mt-2 text-sm text-fg-muted">
-        發現錯誤或有補充？用 GitHub 帳號留言即可，留言會存在本站 repo 的 Discussions。
-      </p>
+      <h2 id="comments-h" class="text-lg font-semibold tracking-tight">留言與勘誤</h2>
+      <p class="mt-2 text-sm text-fg-muted">發現錯誤或有補充？用 GitHub 帳號登入即可留言。</p>
       <div
         class="giscus mt-6"
         data-repo={repo}

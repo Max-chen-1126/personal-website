@@ -5,22 +5,16 @@ const links = SITE.links.filter((l) => l.href);
 const isExternal = (href: string) => href.startsWith('http');
 ---
 
-<ul class="flex flex-wrap gap-x-5 gap-y-2 font-mono text-sm">
+<ul class="flex flex-wrap gap-x-5 gap-y-2 text-sm">
   {
     links.map((link) => (
       <li>
         <a
           href={link.href}
-          class="group inline-flex items-center gap-1 text-fg-muted transition-colors hover:text-accent"
+          class="text-fg-muted underline decoration-border underline-offset-4 transition-colors hover:text-accent hover:decoration-accent"
           {...(isExternal(link.href) ? { rel: 'noopener me' } : {})}
         >
-          <span class="text-fg-muted/40 transition-colors group-hover:text-accent" aria-hidden="true">
-            [
-          </span>
-          {link.label.toLowerCase()}
-          <span class="text-fg-muted/40 transition-colors group-hover:text-accent" aria-hidden="true">
-            ]
-          </span>
+          {link.label}
         </a>
       </li>
     ))

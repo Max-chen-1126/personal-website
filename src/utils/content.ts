@@ -47,6 +47,14 @@ export const seriesUrl = (series: Series | { id: string }) => `/series/${series.
 
 export const pad2 = (n: number) => String(n).padStart(2, '0');
 
+export const KIND_LABEL = { course: '課程', book: '書', topic: '主題' } as const;
+export const STATUS_LABEL = {
+  planned: '規劃中',
+  ongoing: '進行中',
+  completed: '已完成',
+  paused: '暫停',
+} as const;
+
 export const formatDate = (d: Date) =>
   `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 

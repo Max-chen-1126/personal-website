@@ -6,12 +6,12 @@ const year = new Date().getFullYear();
 
 <footer class="site-footer mt-24 border-t border-border">
   <div
-    class="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-8 font-mono text-xs text-fg-muted"
+    class="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-8 text-xs text-fg-muted"
   >
     <p>© {year} {SITE.author} · 筆記內容採 CC BY-NC 4.0</p>
     <p class="flex gap-4">
-      <a href="/rss.xml" class="transition-colors hover:text-accent">rss</a>
-      <a href={SITE.repo} class="transition-colors hover:text-accent" rel="noopener">source</a>
+      <a href="/rss.xml" class="transition-colors hover:text-accent">RSS 訂閱</a>
+      <a href={SITE.repo} class="transition-colors hover:text-accent" rel="noopener">原始碼</a>
     </p>
   </div>
 </footer>

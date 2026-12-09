@@ -21,7 +21,7 @@ const bestEpoch = Math.round(best);
 ---
 
 <DemoFrame
-  title="fig · 訓練損失 vs. 驗證損失（示意）"
+  title="訓練損失 vs. 驗證損失（示意）"
   caption={`早期兩條曲線都偏高（欠擬合）。之後訓練損失持續下降，驗證損失卻在 epoch ≈ ${bestEpoch} 觸底回升（過擬合）。Early stopping 依驗證損失，選回最低點那個 checkpoint。`}
 >
   <svg viewBox={`0 0 ${W} ${H}`} class="plot" role="img" aria-label="訓練與驗證損失曲線示意圖，標出 early stopping 的位置">

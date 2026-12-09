@@ -14,7 +14,6 @@ import {
   getPublishedNotes,
   getSeriesNotes,
   getSeriesOf,
-  pad2,
   readingMinutes,
   seriesUrl,
   tagUrl,
@@ -74,11 +73,9 @@ const pageTitle = series
             <a
               data-pagefind-ignore
               href={seriesUrl(series)}
-              class="font-mono text-xs text-fg-muted transition-colors hover:text-accent"
+              class="text-sm text-fg-muted transition-colors hover:text-accent"
             >
-              {series.data.shortTitle ?? series.data.title}
-              <span class="text-accent"> / {pad2(data.order ?? 0)}</span>
-              <span> of {pad2(total)}</span>
+              {series.data.shortTitle ?? series.data.title} · 第 {data.order} 講，共 {total} 講
             </a>
           )
         }
@@ -88,29 +85,29 @@ const pageTitle = series
         <p class="mt-4 text-lg leading-relaxed text-fg-muted">{data.description}</p>
 
         <div
-          class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs text-fg-muted"
+          class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-fg-muted"
           data-pagefind-ignore
         >
           <time datetime={data.date.toISOString()}>{formatDate(data.date)}</time>
           {
             data.updated && (
               <span>
-                updated <time datetime={data.updated.toISOString()}>{formatDate(data.updated)}</time>
+                更新於 <time datetime={data.updated.toISOString()}>{formatDate(data.updated)}</time>
               </span>
             )
           }
-          <span>{minutes} min read</span>
+          <span>約 {minutes} 分鐘</span>
           {
             data.video && (
               <a href={data.video} class="res" rel="noopener" target="_blank">
-                ▶ video
+                課程影片
               </a>
             )
           }
           {
             data.slides && (
               <a href={data.slides} class="res" rel="noopener" target="_blank">
-                slides ↗
+                投影片
               </a>
             )
           }
@@ -129,7 +126,7 @@ const pageTitle = series
         <div class="flex flex-wrap items-center justify-between gap-4">
           {
             data.tags.length > 0 && (
-              <ul class="flex flex-wrap gap-2 font-mono text-xs text-fg-muted" aria-label="標籤">
+              <ul class="flex flex-wrap gap-2 text-sm text-fg-muted" aria-label="標籤">
                 {data.tags.map((t) => (
                   <li>
                     <a
@@ -149,15 +146,15 @@ const pageTitle = series
                 href={editUrl}
                 rel="noopener"
                 target="_blank"
-                class="font-mono text-xs text-fg-muted transition-colors hover:text-accent"
+                class="text-sm text-fg-muted transition-colors hover:text-accent"
               >
-                發現錯誤？在 GitHub 上建議修改 ↗
+                在 GitHub 上建議修改
               </a>
             )
           }
           <button
             type="button"
-            class="hidden font-mono text-xs text-fg-muted transition-colors hover:text-accent md:inline"
+            class="hidden text-sm text-fg-muted transition-colors hover:text-accent md:inline"
             data-kbd-help-open
           >
             <kbd class="rounded border border-border px-1">?</kbd> 快捷鍵
@@ -169,9 +166,8 @@ const pageTitle = series
         {
           series && (
             <details class="group">
-              <summary class="cursor-pointer font-mono text-xs text-fg-muted transition-colors hover:text-accent">
-                <span class="inline-block transition-transform group-open:rotate-90">›</span>
-                本系列全部章節（{siblings.length}/{total}）
+              <summary class="cursor-pointer text-sm text-fg-muted transition-colors hover:text-accent">
+                本系列全部章節（已整理 {siblings.length} / {total} 講）
               </summary>
               <div class="mt-4">
                 <ChapterList series={series} notes={siblings} currentId={note.id} />
@@ -201,15 +197,15 @@ const pageTitle = series
     view-timeline: --note-body block;
   }
   .res {
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 0.05rem 0.6rem;
+    text-decoration: underline;
+    text-decoration-color: var(--border);
+    text-underline-offset: 4px;
     transition:
       color 150ms ease-out,
-      border-color 150ms ease-out;
+      text-decoration-color 150ms ease-out;
   }
   .res:hover {
     color: var(--accent);
-    border-color: var(--accent);
+    text-decoration-color: var(--accent);
   }
 </style>

@@ -19,7 +19,6 @@
 <dialog class="search-dialog" aria-label="搜尋筆記" data-search>
   <div class="search-panel">
     <label class="search-bar">
-      <span class="text-accent" aria-hidden="true">&gt;</span>
       <input
         type="search"
         placeholder="搜尋筆記…"
@@ -35,7 +34,6 @@
     <footer class="search-foot" aria-hidden="true">
       <span><kbd>↑</kbd><kbd>↓</kbd> 選擇</span>
       <span><kbd>↵</kbd> 開啟</span>
-      <span>powered by pagefind</span>
     </footer>
   </div>
 </dialog>
@@ -80,7 +78,6 @@
     gap: 0.75rem;
     padding: 0.875rem 1rem;
     border-bottom: 1px solid var(--border);
-    font-family: var(--font-mono);
   }
   .search-bar input {
     flex: 1;
@@ -102,8 +99,7 @@
   }
   .search-status {
     padding: 0.5rem 1rem 0;
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     color: var(--fg-muted);
   }
   .search-status:empty {
@@ -123,8 +119,7 @@
     box-shadow: inset 2px 0 0 var(--accent);
   }
   .search-results :global(.r-meta) {
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     color: var(--fg-muted);
   }
   .search-results :global(.r-title) {
@@ -160,9 +155,6 @@
     font-family: var(--font-mono);
     font-size: 0.6875rem;
     color: var(--fg-muted);
-  }
-  .search-foot span:last-child {
-    margin-left: auto;
   }
   .search-foot kbd {
     border: 1px solid var(--border);
@@ -215,7 +207,9 @@
       await pagefind.init();
     } catch {
       loadFailed = true;
-      status.textContent = '搜尋索引尚未產生：請執行 npm run build 後用 npm run preview 測試。';
+      status.textContent = import.meta.env.DEV
+        ? '搜尋索引尚未產生：請執行 npm run build 後用 npm run preview 測試。'
+        : '搜尋暫時無法使用，請稍後再試。';
     }
   }
 

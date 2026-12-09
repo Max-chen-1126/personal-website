@@ -12,7 +12,7 @@ const d = note.data.updated ?? note.data.date;
 <a href={noteUrl(note)} class="row group">
   <time class="date" datetime={d.toISOString()}>{formatDate(d)}</time>
   <span class="title">
-    {note.data.order !== undefined && <span class="num">{pad2(note.data.order)} / </span>}
+    {note.data.order !== undefined && <span class="num">{pad2(note.data.order)}</span>}
     <span class="transition-colors group-hover:text-accent">{note.data.title}</span>
   </span>
   {seriesLabel && <span class="series">{seriesLabel}</span>}
@@ -40,7 +40,7 @@ const d = note.data.updated ?? note.data.date;
     color: var(--fg-muted);
   }
   .num {
-    color: var(--accent);
+    margin-right: 0.5rem;
   }
   .title {
     font-weight: 500;

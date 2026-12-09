@@ -1,5 +1,5 @@
 ---
-import { noteUrl, pad2, type Note } from '../utils/content';
+import { noteUrl, type Note } from '../utils/content';
 
 interface Props {
   prev?: Note;
@@ -13,7 +13,7 @@ const { prev, next } = Astro.props;
     <nav class="grid gap-3 sm:grid-cols-2" aria-label="上一篇與下一篇">
       {prev ? (
         <a href={noteUrl(prev)} class="card" rel="prev">
-          <span class="dir">← prev · {pad2(prev.data.order ?? 0)}</span>
+          <span class="dir">上一講 · 第 {prev.data.order} 講</span>
           <span class="t">{prev.data.title}</span>
         </a>
       ) : (
@@ -21,7 +21,7 @@ const { prev, next } = Astro.props;
       )}
       {next && (
         <a href={noteUrl(next)} class="card text-right" rel="next">
-          <span class="dir">next · {pad2(next.data.order ?? 0)} →</span>
+          <span class="dir">下一講 · 第 {next.data.order} 講</span>
           <span class="t">{next.data.title}</span>
         </a>
       )}
@@ -46,8 +46,7 @@ const { prev, next } = Astro.props;
     background: var(--bg-subtle);
   }
   .dir {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     color: var(--fg-muted);
   }
   .t {
