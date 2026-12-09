@@ -1,0 +1,236 @@
+---
+title: "poteto 的 AI 開發心法：讓 agent 值得放手"
+description: "整理 Lauren Tan（poteto）的演講、訪談、文章和 pstack skill 合集，合併成之後用 agent 開發時的標準：先修環境、再要證據、最後才放手。"
+date: 2026-12-09
+tags: [agent, llm, workflow]
+draft: false
+---
+
+import Cite from '../../../components/mdx/Cite.astro';
+
+## 參考資料
+
+內文用代號標出處，連結會直接跳到影片時間點。
+
+- **〔演講〕** Lauren Tan，[All Code Is Slop (Except Mine)](https://www.youtube.com/watch?v=O_zcc6Xl12g)（AI Engineer Code Summit，2026-11）。[講稿與投影片整理頁](https://ai.engineer/talks/O_zcc6Xl12g-all-code-is-slop-except-mine)
+- **〔訪談〕** [Lauren Tan Reveals How 30+ AI Agents Ship PRs While You Sleep](https://www.youtube.com/watch?v=6hxp0SpGxz8)（和 Total TypeScript 的 Matt 對談，約一小時，2026-10）
+- **〔播客〕** Latent Space，[Why AI Agents Are Turning Into Bots](https://www.youtube.com/watch?v=wyM8cSv85hk)（和 Matt Palmer 一起上節目，2026-12）
+- **〔文章〕** poteto，[Loops You Can Trust](https://x.com/poteto/status/2069824386283319343)（X 長文，2026-06）
+- **〔推文〕**
+  - [程式碼庫裡的非結構化文字是負債](https://x.com/poteto/status/2128593148456898836)（2026-12-04）
+  - [拿來稽核 agent 文件的 prompt](https://x.com/poteto/status/2128595523787431957)（同一串）
+  - [從零開始，不要先裝 skill](https://x.com/poteto/status/2065261102888575028)（2026-06-12，〔文章〕裡有引用）
+- **〔pstack〕** 她開源的 skill 合集（MIT 授權），本篇第七、八節的主要來源：
+  - 入口：[README](https://github.com/cursor/plugins/tree/main/pstack)、[使用指南](https://github.com/cursor/plugins/tree/main/pstack/docs/guide)
+  - 核心 skill：[/poteto-mode](https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/SKILL.md)、[/correct](https://github.com/cursor/plugins/blob/main/pstack/skills/correct/SKILL.md)、[/no-prose](https://github.com/cursor/plugins/blob/main/pstack/skills/no-prose/SKILL.md)、[/in-your-own-words](https://github.com/cursor/plugins/blob/main/pstack/skills/in-your-own-words/SKILL.md)、[/sharpen](https://github.com/cursor/plugins/blob/main/pstack/skills/sharpen/SKILL.md)、[/show-me-your-work](https://github.com/cursor/plugins/blob/main/pstack/skills/show-me-your-work/SKILL.md)、[Build the Lever](https://github.com/cursor/plugins/blob/main/pstack/skills/principle-build-the-lever/SKILL.md)
+  - 指南章節：[過夜執行](https://github.com/cursor/plugins/blob/main/pstack/docs/guide/07-overnight.md)、[做成自己的](https://github.com/cursor/plugins/blob/main/pstack/docs/guide/09-make-it-yours.md)、[提示詞與常見錯誤](https://github.com/cursor/plugins/blob/main/pstack/docs/guide/10-recipes-and-pitfalls.md)
+  - 自動化範例：[Benny](https://github.com/cursor/plugins/tree/main/pstack/automations/benny)
+- **〔poteto.fyi〕** [poteto.fyi](https://poteto.fyi)：社群整理站，不是她本人經營。收了她 39 則[提示詞貼文](https://poteto.fyi/prompts)、8 篇 [X 長文](https://poteto.fyi/articles)和 [pstack 導覽](https://poteto.fyi/pstack)。提示詞原文照抄 X，「適用時機」是整理者寫的，引用時以原文為準。
+- 延伸：Andy Grove《High Output Management》，〔文章〕整篇借用這本書的「限制步驟」和「管理槓桿」
+
+## 重點
+
+### 一句話
+
+她不是靠更強的模型放手，是把環境修到 agent 很難做錯，再要求它每次都拿出證據。做到這兩件事之前，跑再多 agent 只是製造更多垃圾。
+
+數字參考：她一個月合併約 3,000 個 PR，整個團隊約 11,000 個，回退率穩定在 0.5% 左右（[演講 13:32](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=812s)）。但這些 PR 裡新功能不到兩成，其他都是修 bug、打磨和效能（[播客 15:29](https://www.youtube.com/watch?v=wyM8cSv85hk&t=929s)）。回退率也不算「後來用另一個 PR 修掉」的問題（[講稿整理頁](https://ai.engineer/talks/O_zcc6Xl12g-all-code-is-slop-except-mine)）。
+
+### 一、信任是蓋出來的，不是給出來的
+
+- 低信任：agent 寫、人檢查、人找問題，大部分人卡在這。高信任：agent 寫、agent 自己驗、自己修（[演講 1:31](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=91s)）。
+- 她的倒金字塔，越上面越便宜、越該先投資（[演講 2:03](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=123s)）：
+  1. 程式碼本身：API 設計、架構、重構
+  2. 靜態分析：lint、型別、編譯器、測試、CI
+  3. 驗證：實際跑起來看、形式化驗證
+  4. 文字：rules、skills、`AGENTS.md`，只留給需要判斷的事
+  5. 人工審查：最貴，放最後
+- 她比較喜歡「米其林廚房」而不是「軟體工廠」。主廚不再親手做每道菜，但要設計菜單、訓練廚師、把工作站擺好、在出菜口試味道（[訪談 10:37](https://www.youtube.com/watch?v=6hxp0SpGxz8&t=637s)、[文章](https://x.com/poteto/status/2069824386283319343)）。
+- 卡在低信任的人只能一直盯著 agent，沒時間磨刀，刀越鈍越忙（[訪談 26:16](https://www.youtube.com/watch?v=6hxp0SpGxz8&t=1576s)）。
+
+### 二、程式碼就是記憶：每次糾正都變成檢查
+
+- 程式碼是 agent 最大的輸入。留一個 workaround，下一個 agent 會以為那是慣例，照抄一次，下一個更容易再抄（[演講 4:24](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=264s)）。所以偶爾還是要自己讀 code，它就是下一個 agent 的範本（[演講 4:49](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=289s)）。
+- 糾正 agent 時，不要多寫一行規則，改成確定性的檢查，因為放在程式碼裡才可重現（[演講 3:13](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=193s)）。
+
+<Cite source="Lauren Tan，All Code Is Slop (Except Mine)" href="https://www.youtube.com/watch?v=O_zcc6Xl12g" at="9:10">
+every time we correct our agents, it turns into one of these deterministic checks
+</Cite>
+
+- 兩種改法：改 API 讓錯誤寫不出來，或加檢查把它攔下並說明怎麼修（[演講 9:10](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=550s)）。她的 lint 規則從 7 月的 7 條長到 11 月的 167 條（[演講 9:28](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=568s)）。
+- 需要拿捏分寸的東西最容易出事。React 的 `useEffect` 在產品程式碼裡直接禁用，只允許框架內部用，code review 就再也不用討論它（[演講 5:26](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=326s)）。
+- 目錄名稱本身就是上下文：`electron-renderer/` 和 `electron-main/` 互相不能 import，連型別都不行，再用依賴分析和 lint 擋住（[演講 6:10](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=370s)）。
+- 一件事只留一種寫法。早期 Grok Bot 是八個上萬行的大檔，後來每個功能一個資料夾，agent 不用想該寫在哪（[訪談 29:49](https://www.youtube.com/watch?v=6hxp0SpGxz8&t=1789s)）。
+- 不要在 prompt 裡寫「最小改動」「快速修好」。agent 會照抄附近的爛寫法，有時你要的是修根本原因，就算改動比較大（[poteto.fyi：Quick fixes considered harmful](https://poteto.fyi/prompts/quick-fixes-considered-harmful/)）。
+- 「快速修正」會擴散：一個 `setTimeout(…, 0)` 修好閃爍，一個月後變成 183 個 timer，GC 把 app 拖慢（[演講 7:22](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=442s)）。
+- lint 報錯要寫清楚根本原因和改法，讓 agent 去修真正的問題，而不是繞過去（[演講 8:56](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=536s)）。
+- 遇到大量重複的機械性改動，先自己做第一個，再讓 agent 寫 codemod 和檢查器，不要叫一百個 agent 各自手改（〔pstack〕Build the Lever、[文章](https://x.com/poteto/status/2069824386283319343)）。
+
+### 三、文字是負債
+
+- Agent 很會用註解和 Markdown 幫自己的捷徑找理由，或把你一次的小糾正寫成永遠不能違反的規則（[演講 6:56](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=416s)）。
+- 她的團隊禁掉 99% 的註解，從 65,824 個降到 1,227 個。理由：會過期、沒人讀、而且沒辦法強制執行（[演講 8:20](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=500s)）。
+- 最近更進一步：程式碼庫裡的非結構化文字大多是負債，跑 eval 可能會發現它讓模型表現變差（[推文 12/04](https://x.com/poteto/status/2128593148456898836)）。
+- 她附的稽核流程，大意是（[推文 prompt](https://x.com/poteto/status/2128595523787431957)）：
+  1. 把每份文件、規則、skill 裡的每一條拆開分類：重述程式碼的刪掉，能機械化的改成 lint／型別／測試再刪掉，真的要判斷的才留，而且要短。
+  2. 先把能強制的搬進 CI，根目錄指令只留自動檢查抓不到的事。
+  3. 剩下的文字要跑盲測 ablation：同一個任務，比較「全部指令」「只留領域指令」「最少指令」，事先定好刪除門檻，用另一個模型盲評。
+  4. 重複出現的失敗改成測試或 lint，不是再寫一段文字。
+- 有人回「她以為大家 token 用不完」。我的理解是第 1、2 步幾乎免費，第 3 步看預算做。
+
+### 四、驗證是限制步驟
+
+- 就算不用她的 skill，工具箱裡最重要的一個也是驗證：讓 agent 有「手和眼睛」，能自己跑、自己操作、自己除錯（[訪談 15:39](https://www.youtube.com/watch?v=6hxp0SpGxz8&t=939s)）。沒有這個，你就是 agent 和結果之間的人肉傳話筒。
+- 借用 Grove 的早餐工廠：蛋要三分鐘，吐司烤再快也不會早上桌。寫 code 現在很快，瓶頸是重現問題和驗證（[文章](https://x.com/poteto/status/2069824386283319343)）。
+- 她到 Cursor 第一個做的 skill 就是讓 agent 開 dev build、接 Chrome DevTools Protocol：點擊、截圖、錄影、限速、抓 CPU profile 和 heap snapshot。之後每個 agent 都免費拿到這些能力（[文章](https://x.com/poteto/status/2069824386283319343)）。
+- 平行跑多個 agent 時，每個都要有自己的 worktree、port 和資料，不然會互相干擾（[文章](https://x.com/poteto/status/2069824386283319343)）。
+- 審查變成看證據：影片、截圖、圖表、形式化驗證的結果（[演講 9:40](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=580s)）。「我修好了」不算數，要看失敗的測試和通過的測試、修改前後的影片（[文章](https://x.com/poteto/status/2069824386283319343)）。
+- **Feature map**：從使用者角度列出所有功能、怎麼進去、什麼能證明它正常。你說「左邊那個東西」，agent 不用猜（[演講 10:17](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=617s)）。
+- **把確定性的部分做成 CLI**：沒有 CLI 時，每個 agent 都自己重寫一套操作腳本，用完就丟。做成 skill 裡的固定工具，省 token、可以測、每次結果一致。判斷留給 agent，機械的事交給程式（[訪談 20:07](https://www.youtube.com/watch?v=6hxp0SpGxz8&t=1207s)、[訪談 23:09](https://www.youtube.com/watch?v=6hxp0SpGxz8&t=1389s)）。
+- Token 大多花在驗證。她引用 Cindy Sridharan 的經驗：70% 驗證、20–30% 產生，她自己也差不多（[演講 11:51](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=711s)）。
+- 這些都不是新技術，只是以前太貴。現在 agent 幫忙寫和維護測試，可以做到以前不划算的程度：property-based test、TLA+、Lean（[演講 12:22](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=742s)）。
+- 她現在認為讓模型互相挑錯的 adversarial review 大多是浪費 token，寧可把 token 花在實際跑起來的驗證和形式化驗證（[poteto.fyi：Adversarial reviews](https://poteto.fyi/prompts/adversarial-reviews-mostly-waste-tokens-next-to-empirical-and-formal-ver/)）。
+- 測試也有垃圾：叫 agent 刪掉「恆真」的測試（tautological test），那種測試只是把實作再寫一遍（[訪談 8:48](https://www.youtube.com/watch?v=6hxp0SpGxz8&t=528s)）。
+
+### 五、意圖是新的瓶頸
+
+- 模型越強，瓶頸越不在 agent，而在你能不能把意圖講清楚。領域專家反而更有優勢（[訪談 6:12](https://www.youtube.com/watch?v=6hxp0SpGxz8&t=372s)）。
+- 她現在最常用的 skill 只有一句話：**用你自己的話重述我要什麼**。確定它懂了再放它去跑（[播客 17:24](https://www.youtube.com/watch?v=wyM8cSv85hk&t=1044s)）。
+- 學會領域詞彙很值得。一個準確的詞（像 tautology、exponential easing）就壓縮了一大段意圖（[訪談 8:48](https://www.youtube.com/watch?v=6hxp0SpGxz8&t=528s)、[播客 18:45](https://www.youtube.com/watch?v=wyM8cSv85hk&t=1125s)）。
+- 測試通過也不代表它做的是你要的。她用 statechart 從使用者角度畫出狀態轉換，對著截圖和影片一起看（[演講 13:01](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=781s)）。
+- 不要一開口就講你猜的原因。它會只往你指的方向找。先叫它重述問題，再講你的猜測（〔pstack〕[提示詞與常見錯誤](https://github.com/cursor/plugins/blob/main/pstack/docs/guide/10-recipes-and-pitfalls.md)）。
+
+### 六、Skill：從零開始，越寫越少
+
+- 一開始什麼都不要裝，也不要 `AGENTS.md`。直接下 prompt、觀察它怎麼失敗，重複出現才寫成 skill；更好的是寫成 lint 或改結構（[推文 06/12](https://x.com/poteto/status/2065261102888575028)）。每個廚師都該有自己的刀（[訪談 1:00:55](https://www.youtube.com/watch?v=6hxp0SpGxz8&t=3655s)）。
+- 回去翻自己的對話紀錄，看哪裡一直在糾正它，那就是真正的流程（[訪談 1:00:00](https://www.youtube.com/watch?v=6hxp0SpGxz8&t=3600s)）。
+- 不要把踩過的 bug 一條條列進 skill，那是過擬合。要往上提煉成原則，例如「一直撞牆就回頭質疑前提」（[播客 28:47](https://www.youtube.com/watch?v=wyM8cSv85hk&t=1727s)）。
+- 去年的 skill 寫「怎麼做」：跑哪個指令、哪個步驟。現在的模型只需要流程，skill 會越來越短（[訪談 1:03:09](https://www.youtube.com/watch?v=6hxp0SpGxz8&t=3789s)、[播客 24:57](https://www.youtube.com/watch?v=wyM8cSv85hk&t=1497s)）。主持人說 skill 和 system prompt 都是在幫模型修 bug，模型學會了就刪，她同意（[播客 30:21](https://www.youtube.com/watch?v=wyM8cSv85hk&t=1821s)）。
+- Skill 太多會互相搶上下文。她的 skill 都設 `disable-model-invocation`，要用才手動叫（[播客 22:54](https://www.youtube.com/watch?v=wyM8cSv85hk&t=1374s)）。
+- 人讀起來順的 skill 不一定讓 agent 表現更好。常用的 skill 要跑 eval，評審用不同家族的模型，因為模型會偏好自家的回答（[播客 25:40](https://www.youtube.com/watch?v=wyM8cSv85hk&t=1540s)、[播客 26:53](https://www.youtube.com/watch?v=wyM8cSv85hk&t=1613s)）。
+
+### 七、pstack：她把心法做成可以叫的工具
+
+pstack 是她每天在 Cursor 用的 skill，開源在 Cursor 的 plugin repo。Claude Code 也能裝：`/plugin marketplace add cursor/plugins` 再 `/plugin install pstack@cursor-plugins`，指令前面會多一個 `pstack:`（〔pstack〕[README](https://github.com/cursor/plugins/tree/main/pstack)）。
+
+**結構**
+
+- 一個入口：`/poteto-mode`。它讀你的任務，對到 22 個 playbook 之一（修 bug、效能、新功能、重構、prototype、eval、過夜執行、開 PR…），把那份 playbook 的步驟原封不動抄進待辦清單，再依步驟叫其他 skill（〔pstack〕[poteto-mode](https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/SKILL.md)）。
+- 24 條原則，每條是一個很短的 skill。poteto-mode 裡只放索引：一句規則加上「什麼時候適用」，要用時才去讀全文。
+- 幾乎所有 skill 都設 `disable-model-invocation`，你打指令才會載入。這就是第六節說的「不要讓 skill 互相搶上下文」。
+- 很多 skill 短到只有一段。`/in-your-own-words` 只有一句話；`/sharpen` 是四個問題：頂尖專家會多做什麼、他會從哪份原始材料開始、用什麼方法和工具、除了你我之外什麼能證明結果是對的（〔pstack〕[sharpen](https://github.com/cursor/plugins/blob/main/pstack/skills/sharpen/SKILL.md)）。
+
+**值得照抄的設計**
+
+- **原則要附觸發條件。** 例如「Attack the Premise」：兩個建立在同一個前提的修法都沒過同一關，就把前提寫下來直接測，不要再寫第三個修法。只寫「要質疑前提」沒用，寫了什麼時候該質疑才會被用上。
+- **回覆要能稽核。** poteto-mode 要求回覆時點名哪條原則影響了哪個決定；每個說法要附證據，或標成實測、推論、猜測；能自己跑的檢查不要丟回給人。
+- **`/correct` 的修法順序**（〔pstack〕[correct](https://github.com/cursor/plugins/blob/main/pstack/skills/correct/SKILL.md)）：
+  1. 架構：每個狀態只有一個擁有者，每件事只有一種做法，刪掉 agent 會照抄的舊寫法。
+  2. 型別讓錯的狀態寫不出來；寫得出來就加 lint，錯誤訊息要點名該用哪個檔案或函式。
+  3. 測試行為。
+  4. 最後才寫文件或規則，因為 agent 跳過它不會有任何東西失敗。
+
+  另外三個細節：同一類錯誤出現兩次才算數；每個新檢查要證明它能抓到一個真實發生過的錯誤；在 agent 指令檔維護一張「規則 ↔ 誰在執行它」的表，沒人執行的規則又被違反，就要往上一層修。
+- **自主權的界線。** 可以還原的事直接做、做完給人看；不能還原的事一定停下來問：force push 共用分支、部署、刪資料、對客戶發訊息。還有一條：被問「要不要做」時可以說不，推薦是判斷，不是附和（〔pstack〕[poteto-mode](https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/SKILL.md)）。
+- **兩個 skill 分工。** `/reflect` 從一次對話裡提煉教訓去改 skill；`/correct` 改 repo，讓那類錯誤不可能再發生。`/no-prose` 就是第三節那串推文的稽核流程做成 skill（〔pstack〕[做成自己的](https://github.com/cursor/plugins/blob/main/pstack/docs/guide/09-make-it-yours.md)）。
+
+**不要整包搬**
+
+- 她自己的指南說：比你想的更小地開始，第一天不需要很多 skill，甚至不需要整個 plugin。同一個失敗出現兩次再加 skill 或檢查（〔pstack〕[做成自己的](https://github.com/cursor/plugins/blob/main/pstack/docs/guide/09-make-it-yours.md)）。
+- 採用別人的 skill 也要先在自己的工作上盲測，確定有變好再留（同上）。
+- 綁 Cursor 的部分搬不走：多模型評審（Opus、Fable、Gemini 輪流）、Cursor automations、Grok Bot。Claude Code 版遇到 Cursor 才有的功能會直接跳過。
+- 我的用法：不裝整包，挑原則和幾個短 skill 抄成自己的版本，其餘照第六節「從零開始」。
+
+### 八、提示詞：什麼時候說哪一句
+
+她的提示詞都很短，靠的是用詞準，不是字多。共通的設計：
+
+- **先重述，再動手。** 誤解會出現在重述裡，只要花一則訊息修正。
+- **完成條件要能判斷過或不過。** 「讓它更好」讓迴圈沒東西可檢查，要給指令或成品。
+- **加一個詞改變行為。** 在驗收條件後面加「be empirical」或「prove empirically」，逼它去跑而不是用推理（[poteto.fyi](https://poteto.fyi/prompts/sprinkle-empirical-into-your-prompts/)）。
+- **目標可以誇張一點。** 像「快 100 倍」「刪掉一半程式碼而不弄壞任何東西」，用來擴大它找答案的範圍，不是驗收標準（[poteto.fyi](https://poteto.fyi/prompts/prompts-should-feel-a-little-delusional/)）。
+
+| 時機 | 怎麼說（大意） | 出處 |
+|---|---|---|
+| 非小事開工前，尤其講了一大段之後 | 用你自己的話重述我的目標和我想解決的問題 | 〔pstack〕[in-your-own-words](https://github.com/cursor/plugins/blob/main/pstack/skills/in-your-own-words/SKILL.md)、[poteto.fyi](https://poteto.fyi/prompts/have-the-agent-restate-your-goal-in-its-own-words/) |
+| 拿到一串雜亂的回報 | 讀完這串，用白話重述根本問題，先不要改任何程式碼 | 〔pstack〕[提示詞與常見錯誤](https://github.com/cursor/plugins/blob/main/pstack/docs/guide/10-recipes-and-pitfalls.md) |
+| 覺得 prompt 太淺 | `/sharpen` 後面接原本的 prompt，它只改寫，不動手 | 〔pstack〕[sharpen](https://github.com/cursor/plugins/blob/main/pstack/skills/sharpen/SKILL.md) |
+| 知道要什麼但講不出來 | `/reframe`，給你 8 到 12 個專業詞彙 | [poteto.fyi](https://poteto.fyi/prompts/reframe-when-you-know-what-you-want-but-cant-say-it/) |
+| 要選設計 | 做幾個 prototype 放在切換器後面，每個給我截圖 | 〔pstack〕[提示詞與常見錯誤](https://github.com/cursor/plugins/blob/main/pstack/docs/guide/10-recipes-and-pitfalls.md) |
+| 想看它為什麼這樣決定 | 回覆時點名每條影響決定的原則，和它改變了哪個選擇 | [poteto.fyi](https://poteto.fyi/prompts/make-the-agent-name-the-principles-it-used/) |
+| 它開始偏題 | 一句話拉回：我說目標是重現，還沒要你修；或：給我真實輸出，不是 build log | 〔pstack〕[提示詞與常見錯誤](https://github.com/cursor/plugins/blob/main/pstack/docs/guide/10-recipes-and-pitfalls.md) |
+| 同一個錯糾正第二次 | `/correct` 加上錯誤的描述 | 〔pstack〕[correct](https://github.com/cursor/plugins/blob/main/pstack/skills/correct/SKILL.md) |
+| 離開一段時間回來 | 告訴我上次之後發生什麼，需要我決定的事附上足夠的背景 | [poteto.fyi](https://poteto.fyi/prompts/the-catch-up-prompt-after-running-16-projects-in-parallel/) |
+| 要去睡覺 | 目標、「做完的意思是…」、獨立 worktree、不用問就 commit、卡住幾小時就停下來寫原因 | 〔pstack〕[過夜執行](https://github.com/cursor/plugins/blob/main/pstack/docs/guide/07-overnight.md) |
+
+指南列的常見錯誤，我覺得最該記的幾條（〔pstack〕[提示詞與常見錯誤](https://github.com/cursor/plugins/blob/main/pstack/docs/guide/10-recipes-and-pitfalls.md)）：
+
+- 在 prompt 裡列一串 skill 的順序。說目標和限制就好，只有要改預設時才點名 skill。
+- 拿第一個設計就做。先要 prototype，看實際跑出來的東西再選。
+- 打磨一份沒有程式碼的抽象計畫。挑錯會挑出永遠不會發生的風險。
+- 多個 agent 共用一個 worktree，會互相覆蓋。
+- 驗證還不可靠就開迴圈，只會更快產出沒檢查過的東西。
+- 看到 build 綠了就說成功。build 只證明能編譯。
+
+### 九、迴圈：先讓一個可靠，再放多個
+
+- 順序很重要：先用 lint 擋住新的錯誤，再清掉舊的範例，再把驗證做好。內層迴圈產出垃圾，自動化只會產出更多垃圾、燒更多 token（[演講 15:11](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=911s)）。
+- 她的五步（[文章](https://x.com/poteto/status/2069824386283319343)）：
+  1. 先自己做一次，知道好的長什麼樣。
+  2. 給 agent 和你一樣的工具和訊號。
+  3. 每一關都要拿出證據，不到標準就停。
+  4. 讀對話紀錄，把重複的失敗變成工具、skill 或 eval。
+  5. 迴圈贏得信任之後才讓它自動跑。
+- **每一關都能喊停**：Benny 自動化分成分流、重現、修復三段。分流可以判定「不是 bug」，重現要成功兩次並錄影，修復可以判定「太危險」。壞東西越早攔越便宜（[文章](https://x.com/poteto/status/2069824386283319343)、〔pstack〕Benny）。
+- **小單位**：StyleX 遷移一次做 40 萬行，像素對了，dogfood 還是抓到一堆 z-index 問題。之後改成每天只遷一個葉節點元件，每個 PR 附截圖和影片（[文章](https://x.com/poteto/status/2069824386283319343)）。
+- **內外兩層迴圈**：內層是 agent 寫 code；外層把 Slack、issue、X 上的回報自動接進來。一直問自己：「agent 為什麼需要我來回答這題？」然後教它自己去拿真實資料，不是用猜的（[訪談 34:57](https://www.youtube.com/watch?v=6hxp0SpGxz8&t=2097s)、[訪談 37:24](https://www.youtube.com/watch?v=6hxp0SpGxz8&t=2244s)）。她在 Netflix 學到「給上下文，不是控制」，管 agent 也一樣（[訪談 40:53](https://www.youtube.com/watch?v=6hxp0SpGxz8&t=2453s)）。
+- **有時先別修**：她有個 agent 專門找被禁用的寫法，但只記到文件裡，幾天後她一起看，常發現十個問題其實是同一個根因（[訪談 47:00](https://www.youtube.com/watch?v=6hxp0SpGxz8&t=2820s)）。
+- **抽樣，不是每道菜都試**：每天挑 PR 嚴格看，同樣的問題在不同 agent 身上重複出現，才去改環境，而不是糾正那一個 agent（[訪談 48:59](https://www.youtube.com/watch?v=6hxp0SpGxz8&t=2939s)）。
+- 她現在讓 agent 自己合併，早上看 commit 歷史，有問題就回退或加 lint（[訪談 52:10](https://www.youtube.com/watch?v=6hxp0SpGxz8&t=3130s)）。
+
+### 十、她的條件跟我不同
+
+- 能不能放手，取決於這件事能不能用程式驗證。退不回來的改動（會掉資料那種），她自己也說沒有答案（[訪談 55:53](https://www.youtube.com/watch?v=6hxp0SpGxz8&t=3353s)）。pstack 的界線也一樣：能還原的直接做，不能還原的停下來問（〔pstack〕[poteto-mode](https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/SKILL.md)）。
+- 她在 Cursor 有充足的 token 和多家模型，pstack 的預設也是照這個條件設的。可以照搬的是順序和原則，不是規模。
+- 她自己也說不需要軟體工廠，需要的是扎實的軟體工程，和把 token 花在對的地方（[poteto.fyi](https://poteto.fyi/prompts/you-dont-need-a-software-factory-you-need-solid-software-engineering/)）。
+- 小心「生產力劇場」：花一週蓋了很漂亮的工廠，工廠什麼都沒產出。目標是交付東西，不是設定（[播客 55:47](https://www.youtube.com/watch?v=wyM8cSv85hk&t=3347s)）。
+- 數字都是她自己說的，沒有第三方查核。
+
+## 後續使用
+
+可以直接貼進 `AGENTS.md`、`CLAUDE.md` 或其他 agent 指令。照她的說法，這段本身也該越短越好，能變成檢查的就搬走：
+
+```md
+## How we work with agents
+- Before starting, restate the task in your own words: goal, what "done" means, what evidence you will show.
+  Don't guess the cause in the plan; list facts and constraints instead.
+- Done means proven: show the failing check and the passing check, or before/after screenshots or output.
+  "I fixed it" is not evidence.
+- Run the project's verify command before you finish. If it fails, fix the root cause, not the check.
+- Copy the patterns in this repo only if they are the intended pattern. If you find a workaround,
+  report it instead of spreading it.
+- No quick fixes that hide a design problem (timers, retries, casts, disabling a rule). Stop and explain instead.
+- Don't write comments or Markdown to justify a shortcut. Don't turn a one-off correction into a permanent rule.
+- Prefer one way to do each thing. Put new code where the structure says it goes; don't grow god files.
+- Mechanical work (renames, migrations, repeated edits): do one by hand, then write a script plus a checker.
+- Work in small units. Each step must pass its checks before the next one starts; stop if it doesn't.
+- Delete tests that only restate the implementation.
+- Ask before anything that can't be undone (data loss, publishing, sending, spending).
+  Reversible work: just do it and show me the result.
+- In your reply, label each claim as measured, inferred, or a guess. Don't hand me a check you could run.
+
+## When I correct you
+- Suggest how to make the mistake impossible: an API or structure change, a lint rule, a type, or a test,
+  with an error message that says how to fix it. Only fall back to a written rule if it needs judgment.
+```
+
+定期稽核用的提示（改寫自[她的 prompt](https://x.com/poteto/status/2128595523787431957)，省略了 eval 那一段）：
+
+```md
+Audit all agent-facing text in this repo (AGENTS.md, CLAUDE.md, skills, rules, docs).
+For each claim, classify it as:
+1. restates code or types → delete
+2. mechanically enforceable → convert to a lint, type, test or CI check, then delete the prose
+3. needs judgment → keep only if short
+Then list which recurring corrections from recent sessions should become checks instead of text.
+```
