@@ -1,0 +1,123 @@
+---
+title: "AI 時代怎麼不變笨"
+description: "從 Simon Willison 這週電子報轉貼的 HN 留言出發，整理〈Ask HN: How do I stop getting dumber〉討論串裡怎麼在用 agent 的同時繼續學習。"
+date: 2026-12-16
+tags: [ai, learning, career]
+draft: false
+---
+
+import Callout from '../../../components/mdx/Callout.astro';
+import Recall from '../../../components/mdx/Recall.astro';
+import Cite from '../../../components/mdx/Cite.astro';
+
+<Callout type="summary" title="一句話總結">
+AI 不會自動讓人變笨，讓人變笨的是「只看不做」。把 agent 當成老師和陪練，而不是代打；刻意留一段自己動手、自己卡關的時間，並往下多懂一層抽象，學習速度反而比以前快。
+</Callout>
+
+<Callout type="tip" title="為什麼 Agent Architect 要懂這些">
+設計 agent 工作流的人最容易掉進「人類只是 agent 的轉接頭」：看 log 看到眼神渙散、PR 照單全收。審查 agent 的能力來自自己寫過、壞過、修過；這份能力一旦退化，整個工作流的品質關卡也跟著消失。
+</Callout>
+
+## 起點：一個 junior 的提問
+
+一位 junior 工程師在 HN 發問：用了 AI 之後產出暴增，但發現自己只是在幫 agent 轉手，掃過 AI 的 log 卻什麼都沒記住。這篇問題拿到近 600 分、400 多則留言，可見不只 junior 有這種焦慮，連二十年資歷的資深工程師也在底下說「我也想知道」。
+
+Simon Willison 在這週的電子報裡轉貼了他自己在串裡的回答，開頭只有三個字：**Stay curious.**
+
+## Simon 的答案：往下層學，並保持好奇
+
+他引用 Brad Fitzpatrick（LiveJournal、memcached 的作者）在《Coders at Work》裡的經驗：每次去學更底層的東西都有回報。例如懂了資料在硬碟碟片上怎麼排列，才想得出優化網站的新方法。搭配 Joel Spolsky 的〈The Law of Leaky Abstractions〉：抽象總會漏，漏的時候只有懂下一層的人修得動。
+
+他的論點是 AI 讓這件事**更容易**，前提是有意識地拿它當學習工具；他最近就常叫模型做互動式解說頁（interactive explainer）。另外兩點：
+
+- **會擔心自己沒在學，本身就是好位置**：代表你在思考自己的成長，順著這份在意設定挑戰。
+- **去學離舒適圈很遠的事**：他在社區大學上踢踏舞課，而且跳得很爛。這讓人保持謙虛，也持續練習「怎麼學」。
+
+<Cite source="Simon Willison，HN 留言" href="https://news.ycombinator.com/item?id=50906511">
+you will never run out of new things to learn.
+</Cite>
+
+## 反方：解說頁是「理解」，不是「學會」
+
+緊接在 Simon 底下的回覆直接反駁：玩互動解說頁得到的是**理解**，不是**技能**；技能只能靠每天實際練。討論串大致分成幾個立場：
+
+- **練習派**：學習一定伴隨吃力和卡關。考考自己「不准用 LLM，這個專案你能做到哪裡？」如果答案是做不到，那就沒學到東西。
+- **讀書派**：解說頁只在腦中放一張圖，一整本書會蓋出一整個房間。書有編輯和審閱，知識是成體系的。
+- **老師派**：好老師勝過書，而 LLM 某種程度就是隨叫隨到的家教，只是要你自己「想要」。
+- **無所謂派**：寫程式就像收割機出現前的人工收割，以後本來就不需要；該學的是系統設計、產品和跟人溝通。
+
+我的看法：這幾派不衝突，差在把 AI 放在學習迴圈的哪個位置。看完解說頁就停，是理解；接著自己動手做、卡關、再回頭問，才是學會。
+
+## 具體做法：讓 AI 出題，而不是交答案
+
+討論串裡最實用的是一批「把 agent 反過來用」的做法：
+
+- **蘇格拉底式家教**：在 `AGENTS.md` 或 prompt 裡要求它「不要直接給答案，用問題引導我」。有人推薦 Jane Street 開源的 socratic tutor skill，給它一個主題，它會找出你知識上的洞再幫你補。Claude Code 內建的 `learning` output style 也會把部分任務留給你寫並給回饋。
+- **叫它出練習題**：有人用 Go 多年卻沒用過 channel，請 Claude Code 出 17 道由淺入深、附測試的練習，自己寫、遇到問題只查 Go spec 不問 AI。也有人讓 AI 先陪寫一個玩具實作，再故意埋 bug 給自己除錯。
+- **80/20 對話**：用 AI 還「認知債」時，80–90% 時間在寫自己的理解或問題，只花 10–20% 讀回覆，把被動閱讀變成主動輸出。
+- **先自己想，再問**：先寫下需求和自己的方案，丟給 AI 挑毛病；問的是「為什麼這個方案比較好」。卡住時先自己試 10–30 分鐘，再請它看 diff 給方向。
+- **追問它寫的 code**：每個 PR 都問「為什麼這樣寫？」熟了之後問題會變成「為什麼不用 X？」常常它自己就會發現錯誤。
+- **週五還債**：有人週一到週四大量用 AI 衝進度，週五用紙筆把這週改動全部讀懂。
+
+<Callout type="warning" title="洞見">
+真正的分界不是「用不用 AI」，而是誰在出力思考。同一個模型，可以替你想，也可以逼你想；後者需要自己在流程裡加摩擦，因為工具和公司都預設前者。
+</Callout>
+
+## 不靠 AI 的練習場
+
+另一派建議刻意留一塊完全不用 AI 的空間，像上健身房一樣：
+
+- **手寫個人專案**：從 raycaster、JSON parser 這種小東西開始，慢慢加大到直譯器、編譯器，目的是練習把一大塊脈絡放在**自己**腦中。
+- **Advent of Code、1BRC 之類的題目**：用一個不熟的語言、不開 AI 解完，再請 AI 寫一版「最好懂」的解法來對照。
+- **舊教科書**：二手課本便宜，有習題，做完再請 AI 批改。
+- **寫作**：拿一本筆記本寫一個主題，很快就會撞到自己理解的邊界，再去查、再寫。
+- **自己留一個 shell**：commit、跑測試、grep 自己打，不讓 agent 獨占終端機。
+
+## 結構問題：不是每個人都有時間好奇
+
+也有不少人點出現實：公司要你用 AI 交出更多東西，沒人付錢讓你學引擎怎麼運作，卻會在引擎壞掉時找你負責。所以學習常常只能靠自己的時間，或在工作中「偷」一點：有人每天在工作時間寫 30 分鐘不用 LLM 的程式，理由是工作本身在侵蝕這項能力，維護它就該算工作時間。
+
+這也解釋了為什麼 Simon 那句「保持好奇」被批評太空泛：好奇需要餘裕。能做的是把學習綁在交付上，例如用 AI 提早做完任務，把省下的時間拿來讀懂自己交出去的東西。
+
+## 重點整理：Agent Architect 版
+
+| 討論串的建議 | 放進 agent 工作流的樣子 |
+|---|---|
+| 往下懂一層抽象 | 至少懂 agent 呼叫的那層（shell、git、資料庫）怎麼運作，才能判斷它的輸出 |
+| 理解 ≠ 學會 | 解說頁之後接一個不用 AI 的小練習，或叫 agent 出題 |
+| 讓 AI 問你問題 | 在 `AGENTS.md` 加入蘇格拉底式指令，或切到 learning output style |
+| 審查要靠寫過 | 定期手寫一小段，保住讀 code 的能力，才審得了 agent 的 PR |
+| 認知債要還 | 排固定時段讀懂這週 agent 改了什麼 |
+
+## 自我檢核
+
+先遮住答案，再用紙筆或口頭推導。
+
+<div class="not-prose my-6">
+
+<Recall q="Simon Willison 引用 Brad Fitzpatrick 的經驗，是想說明什麼？">
+學習更底層的技術一再帶來回報（例如懂硬碟資料排列而想出網站優化）。配合「抽象會漏」，懂下一層的人才能在出問題時處理；AI 可以加速這種往下挖的學習。
+</Recall>
+
+<Recall q="反方為什麼說互動解說頁不夠？">
+解說頁帶來的是理解，技能卻要靠實際練習、吃力和卡關才養得成。只看不做，換成沒有 AI 時就做不出來。
+</Recall>
+
+<Recall q="怎麼把 agent 從「代打」改成「陪練」？舉三個做法。">
+要求它用提問引導而不是給答案（蘇格拉底式家教、learning output style）；請它出由淺入深、附測試的練習題自己寫；先寫自己的方案再請它挑毛病，並追問它寫的 code 為什麼這樣寫。
+</Recall>
+
+<Recall q="「80/20 對話」指的是什麼？">
+和 AI 學習時把大部分時間花在寫出自己的理解和問題，只用少部分時間讀回覆，讓學習變成主動輸出。
+</Recall>
+
+</div>
+
+## 參考資料與引用
+
+- Simon Willison，[GPT-6.3 Astra is a beast at video…](https://simonw.substack.com/p/gpt-63-astra-is-a-beast-at-video)（電子報，2026-12），轉貼了下面這則 HN 留言
+- [Ask HN: How do I stop getting dumber](https://news.ycombinator.com/item?id=50906511)（Simon Willison 的留言與其下討論串）
+- Joel Spolsky，[The Law of Leaky Abstractions](https://www.joelonsoftware.com/2002/11/11/the-law-of-leaky-abstractions/)（2002）
+- Peter Seibel，《Coders at Work》，Brad Fitzpatrick 訪談
+- Jane Street，[agent_skills](https://github.com/janestreet/agent_skills)（內含 socratic tutor skill）
+- Claude Code 文件，[Output styles](https://code.claude.com/docs/en/output-styles#learning)
