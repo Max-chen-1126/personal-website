@@ -44,7 +44,7 @@ async function ask(label, { flag, fallback = '', required = false, check } = {})
   let value = flag;
   while (true) {
     if (value === undefined) {
-      if (flags.yes && (fallback || !required)) value = fallback;
+      if (flags.yes) value = fallback; // required with no fallback → fails below instead of prompting
       else {
         const hint = fallback ? dim(` (${fallback})`) : required ? '' : dim(' (可留空)');
         value = (await prompt(`${cyan('?')} ${label}${hint}: `)).trim() || fallback;
@@ -109,14 +109,16 @@ const allSeries = readdirSync(SERIES_DIR)
   .filter((f) => f.endsWith('.yaml'))
   .map((f) => ({ id: f.replace(/\.yaml$/, ''), ...parseYaml(readFileSync(join(SERIES_DIR, f), 'utf8')) }));
 
-if (flags.series === undefined && !flags.yes) {
+// No default series: a silent fallback once put a standalone note into the first course.
+if (flags.series === undefined && flags.yes) fail('--yes 需要搭配 --series：系列 id，或 0 表示獨立文章');
+if (flags.series === undefined) {
   console.log('\n系列：');
   allSeries.forEach((s, i) => console.log(`  ${i + 1}) ${s.id} ${dim(s.shortTitle ?? s.title)}`));
   console.log(`  0) ${dim('不屬於任何系列（獨立文章）')}`);
 }
 const seriesAnswer = await ask('選擇系列（編號或 id）', {
   flag: flags.series,
-  fallback: allSeries[0]?.id ?? '0',
+  required: true,
   check: (v) =>
     v === '0' || allSeries.some((s) => s.id === v) || allSeries[Number(v) - 1]
       ? undefined
