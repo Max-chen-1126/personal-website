@@ -8,6 +8,7 @@ import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import tailwindcss from '@tailwindcss/vite';
+import remarkHasMath from './src/utils/remark-has-math.mjs';
 
 // https://astro.build/config
 export default defineConfig({
@@ -22,7 +23,7 @@ export default defineConfig({
     // Astro 7 defaults to the native Sätteri pipeline; we keep unified() for
     // remark-math / rehype-katex.
     processor: unified({
-      remarkPlugins: [remarkMath],
+      remarkPlugins: [remarkMath, remarkHasMath],
       rehypePlugins: [
         rehypeHeadingIds,
         [rehypeKatex, { strict: false }],

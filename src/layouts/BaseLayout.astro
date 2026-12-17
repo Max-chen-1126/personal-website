@@ -15,9 +15,11 @@ interface Props {
   width?: 'default' | 'wide';
   /** Set on note pages: adds article meta and JSON-LD. */
   article?: ArticleMeta;
+  /** Preload the mono font. On by default for list pages, where dates and numbers use it above the fold. */
+  preloadMono?: boolean;
 }
 
-const { title, description = SITE.description, width = 'default', article } = Astro.props;
+const { title, description = SITE.description, width = 'default', article, preloadMono = true } = Astro.props;
 const pageTitle = title ? `${title} · ${SITE.title}` : SITE.title;
 ---
 
@@ -34,7 +36,7 @@ const pageTitle = title ? `${title} · ${SITE.title}` : SITE.title;
     <SEO title={pageTitle} shareTitle={title ?? SITE.title} description={description} article={article} />
 
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preload" href={monoLatin} as="font" type="font/woff2" crossorigin />
+    {preloadMono && <link rel="preload" href={monoLatin} as="font" type="font/woff2" crossorigin />}
     <meta name="generator" content={Astro.generator} />
     <slot name="head" />
   </head>
