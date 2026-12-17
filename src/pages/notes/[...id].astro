@@ -1,5 +1,6 @@
 ---
-import 'katex/dist/katex.min.css';
+// KaTeX's CSS is linked only on notes that need it (math, or demo plots that use KaTeX_Math).
+import katexCss from 'katex/dist/katex.min.css?url';
 import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Toc from '../../components/Toc.astro';
@@ -33,7 +34,8 @@ interface Props {
 const { note } = Astro.props;
 const { data } = note;
 Astro.locals.video = data.video; // consumed by <Timestamp>
-const { Content, headings } = await render(note);
+const { Content, headings, remarkPluginFrontmatter } = await render(note);
+const needsKatex = remarkPluginFrontmatter.hasMath === true || /components\/demos\//.test(note.body ?? '');
 
 const series = await getSeriesOf(note);
 const siblings = series ? await getSeriesNotes(series.id) : [];
@@ -52,6 +54,7 @@ const pageTitle = series
   title={pageTitle}
   description={data.description}
   width="wide"
+  preloadMono={false}
   article={{
     published: data.date,
     modified: data.updated,
@@ -59,6 +62,7 @@ const pageTitle = series
     section: series?.data.shortTitle ?? series?.data.title,
   }}
 >
+  {needsKatex && <link slot="head" rel="stylesheet" href={katexCss} />}
   <ReadingProgress />
   <KeyboardNav />
   <div class="grid gap-x-12 xl:grid-cols-[minmax(0,1fr)_42rem_minmax(0,1fr)]">
